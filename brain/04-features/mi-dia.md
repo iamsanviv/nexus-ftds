@@ -5,7 +5,9 @@ Código: `public/js/midia.js` (vista `state.vista === "midia"`), cableado en `ui
 Especificación: entrevista con el usuario del 14/10/2026 (36 preguntas, hilo «Guía del día para agentes»).
 
 ## Alcance actual (fases 1 y 2)
-- Solo para los usuarios de `MI_DIA_USUARIOS` (`midia.js`); para ellos es la pantalla de inicio.
+- Solo para el plan **Pro** y el admin (`tieneMiDia = esPro()`, decisión de Sanviv 29/11/2026; antes era la
+  lista fija `MI_DIA_USUARIOS`). Para ellos es la pantalla de inicio; se decide DESPUÉS de `cargarPlan()`.
+  Si el plan se apaga con Mi día abierto, `render()` vuelve a Comunidad.
 - Bloques («pasos») en el orden del usuario: leads de WhatsApp →
   leads de HighLevel → posibles ventas (cobros) → clase de hoy. «Lo que Nexus hizo por ti hoy» siempre visible (total + detalle plegado).
 
@@ -77,6 +79,9 @@ Especificación: entrevista con el usuario del 14/10/2026 (36 preguntas, hilo «
   No se escribe nada nuevo: se deriva de `mensajes_programados` (no tiene `created_at`).
 
 ## HighLevel (fase 2)
+- **Solo Pro** (29/11/2026, decisión de Sanviv): la Edge Function revisa `plan_vigente(owner)`; si no es
+  `pro`/`admin` responde 200 `{ok:false, pausado}` y el lead NO se guarda (a quien ya estaba conectado sin
+  plan, se le pausa; lo que llegue mientras tanto se pierde).
 - El agente no tiene token de la API (usuario de subcuenta): los leads llegan **empujados**.
   Un workflow suyo («contacto asignado a mí» → Webhook POST) llama a la Edge Function
   `supabase/functions/highlevel-lead` con `?t=TOKEN`. El token es suyo (`crm_tokens`,

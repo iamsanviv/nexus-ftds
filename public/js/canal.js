@@ -136,10 +136,19 @@ function renderBody(c) {
     return;
   }
 
-  // Sin fila en canales_wa: el agente nunca fue aprovisionado.
-  body.innerHTML = `<div class="naplica" style="padding:22px 0;text-align:center">
-    Tu canal de WhatsApp aún no está activo.<br>
-    Pídele al administrador que lo active para tu cuenta y vuelve a abrir esta ventana.</div>`;
+  // Sin fila en canales_wa: el agente nunca fue aprovisionado. Con un plan
+  // activo, la VM lo crea sola en ~2 minutos (vm/altas, sql 86); sin plan, el
+  // camino es activarlo.
+  body.innerHTML = state.plan === "esencial" || state.plan === "pro"
+    ? `<div class="naplica" style="padding:22px 0;text-align:center">
+        ⏳ Estamos preparando tu WhatsApp.<br>
+        En unos minutos aparece aquí tu código QR para escanearlo. Vuelve a abrir esta ventana en un momento.</div>`
+    : `<div class="naplica" style="padding:22px 0;text-align:center">
+        Para conectar tu WhatsApp necesitas un plan activo.<br>
+        Al hacer tu aporte, tu WhatsApp se habilita solo en unos minutos.</div>
+       <div style="display:flex;justify-content:center"><button class="btn-oro" id="canalPlan">Ver los planes</button></div>`;
+  const bp = $("canalPlan");
+  if (bp) bp.onclick = () => { cerrar(); import("./aporte.js").then(m => m.abrirAporte(false, "planes")); };
 }
 
 // Pide al bridge cerrar la sesión de WhatsApp (comando en canales_wa que el

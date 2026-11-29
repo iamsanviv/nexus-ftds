@@ -1,0 +1,12 @@
+[Unit]
+Description=Nexus — crea el WhatsApp (bridge) de quien activa un plan
+Documentation=https://github.com/iamsanviv/nexus-ftds
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/nexus-altas
+ExecStart=/usr/bin/python3 /home/ubuntu/nexus-altas/altas.py
+TimeoutStartSec=300

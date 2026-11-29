@@ -276,6 +276,13 @@ Antes de vincular a alguien que venía de un bridge que no consumía comandos, c
 
 `canales_wa` tenía 18 filas el 26/08/2026 y esta VM solo alberga 12 bridges; el resto corre en `10.0.0.23`. El constraint de unicidad de `puerto` es **global**, así que «el siguiente puerto libre en esta VM» no basta: al provisionar hay que elegir uno libre en la TABLA. Un intento de usar el 8093 chocó con el de María José, que corre en la otra máquina.
 
+## Altas automáticas: `altas.py` (29/11/2026)
+
+Al confirmar el aporte (plan activo) la VM1 crea sola el bridge del agente: `vm/altas/` + `sql/2026-11-29_86`.
+Una alta por pasada cada 2 min, cupo 20 bridges / 200 MB libres (si no, avisa al admin), puerto libre en la
+tabla y en los env locales, verifica la fila y fija `host='localhost'`. Excluye a quien tiene `baja_en`.
+Detalle en `vm/altas/README.md`. El runbook manual de abajo sigue sirviendo para VM2 o casos raros.
+
 ## Bajas de canal: `bajas.py` (15/09/2026)
 
 Cuando alguien deja la empresa hay que apagar su bridge y devolver su puerto al conjunto disponible. El panel no alcanza la VM, así que lo hace un ejecutor local que sondea la base.

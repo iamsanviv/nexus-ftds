@@ -1,0 +1,11 @@
+[Unit]
+Description=Nexus — revisa altas de canal cada 2 minutos
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+AccuracySec=15s
+Unit=nexus-altas.service
+
+[Install]
+WantedBy=timers.target
