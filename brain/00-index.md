@@ -42,6 +42,7 @@ Claude no debe leer todo `brain/` por defecto. Debe identificar la tarea, abrir 
 - `04-features/media-attachments.md` — imágenes, audio, video, Storage y contratos MIME.
 - `04-features/tracked-links.md` — enlaces rastreados, clics y ventana de asistencia.
 - `04-features/administracion.md` — módulo del admin: catálogo de productos/comisiones y equipo por director.
+- `04-features/aportes.md` — aporte mensual para mantener el sistema: quién puede programar envíos y cómo se registra.
 - `04-features/ftd-sales.md` — comportamiento detallado de FTD, ventas, abonos, upgrades y cierres.
 - `04-features/channel-health.md` — vinculación, salud y supervisión de canales WhatsApp.
 - `04-features/notifications.md` — notificaciones push al agente (PC y teléfono), eventos y entrega.

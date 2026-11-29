@@ -9,6 +9,7 @@ import { tieneMiDia } from "./midia.js";
 import { refrescarIndicadorAgentes } from "./salud.js";
 import { iniciarNotificaciones, olvidarDispositivo } from "./notificaciones.js";
 import { revisarAvisos } from "./avisos.js";
+import { revisarAporte } from "./aporte.js";
 import { revisarNovedades } from "./novedades.js";
 
 /* ---------- ver la contraseña ---------- */
@@ -212,7 +213,10 @@ async function entrar() {
   // esta vez no le tocó, se muestra en la próxima entrada.
   try {
     await cargarTodo(); render();
-    Promise.allSettled([repasoDiario(), revisarAvisos()]).then(() => revisarNovedades()).catch(() => {});
+    // El aporte va después del repaso y del aviso, y antes que la novedad, con
+    // la misma regla: si ya hay una ventana abierta, espera a la próxima entrada.
+    Promise.allSettled([repasoDiario(), revisarAvisos()]).then(() => revisarAporte())
+      .then(() => revisarNovedades()).catch(() => {});
   }
   catch (err) { toast("⚠ Error cargando datos: " + err.message); }
   finally { quitarCarga(); }

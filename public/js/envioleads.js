@@ -17,6 +17,7 @@ import { state, $, esc, toast, normBusqueda, esLead, componerMensaje,
   horaDeCliente, etiquetaZona } from "./state.js";
 import { subirImagenMensaje, guardarHistorialSegmento, cargarCola, simularCupo, avisoCupo, cargarPlantillasEnviadas } from "./data.js";
 import { canalVinculado } from "./canal.js";
+import { exigirAporte, esSinAporte, abrirAporte } from "./aporte.js";
 import { destinatariosMasivo } from "./masivo.js";
 import { crearBurbujas } from "./burbujas.js";
 import { esAudioUrl } from "./grabadora.js";
@@ -358,11 +359,12 @@ async function enviar() {
   enviando = true;
   $("ldEnviar").disabled = true;
   try { await enviarSinCandado(); }
-  catch (err) { toast("⚠ " + err.message); }
+  catch (err) { esSinAporte(err) ? abrirAporte(true) : toast("⚠ " + err.message); }
   finally { enviando = false; pintarCuando(); pintarConteo(); }
 }
 
 async function enviarSinCandado() {
+  if (!(await exigirAporte())) return;
   if (!(await canalVinculado())) { toast("Vincula tu WhatsApp en «Más → Mi WhatsApp» para poder enviar"); return; }
   if (burbujasLd.grabando()) { toast("Termina la grabación primero (✔ Listo)"); return; }
   const d = leerBorrador({ paraEnviar: true }); if (!d) return;

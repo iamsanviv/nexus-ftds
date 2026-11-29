@@ -628,6 +628,7 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
 
     <div class="mgrp">
       <button class="mrow" id="btnStats"><span class="mi">📊</span>Estadísticas<span class="mc">›</span></button>
+      <button class="mrow" id="btnAporte"><span class="mi">🤝</span>Mantener el sistema<span class="mc">›</span></button>
       <button class="mrow hidden" id="btnCat"><span class="mi">⚙</span>Servicios y catálogo<span class="mc">›</span></button>
       <!-- En escritorio Administración es una pestaña de la barra lateral; esta
            fila es su entrada en el móvil, cuya barra inferior ya va llena. -->
@@ -1030,6 +1031,15 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
     <h2>📣 Aviso del equipo</h2>
     <div id="avisoBody"></div>
     <div class="mbtns"><button class="guardar" id="avisoOk">Entendido</button></div>
+  </div>
+</div>
+
+<!-- aporte para mantener el sistema (la maneja aporte.js) -->
+<div class="overlay" id="aporteOverlay">
+  <div class="modal">
+    <h2>🤝 Ayúdanos a mantener el sistema</h2>
+    <div id="aporteBody"></div>
+    <div class="mbtns"><button class="guardar" id="aporteOk">Entendido</button></div>
   </div>
 </div>
 
