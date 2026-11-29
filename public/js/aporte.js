@@ -74,6 +74,8 @@ export async function cargarPlan() {
   const { data, error } = await SB.rpc("mi_plan");
   if (error) { console.warn("plan:", error); return; }
   state.plan = data?.plan ?? null;
+  // Prueba gratis de Pro (sql 85): una sola vez por cuenta.
+  state.prueba = { usada: !!data?.prueba_usada, hasta: data?.prueba_hasta || null };
 }
 // Funciones de Pro (resumen IA, propensos). El admin siempre.
 export const esPro = () => state.me?.role === "admin" || state.plan === "pro" || state.plan === "admin";
@@ -191,11 +193,56 @@ function pantallaPlanes({ ult, vencido }) {
         <div class="apprecio">${pesos(p.monto)}<small> / mes</small></div>
         <ul class="apinc">${p.incluye.map(i => `<li>${ICONO_OK}<span>${esc(i)}</span></li>`).join("")}</ul>
         <button class="${k === "pro" ? "btn-oro" : "btn-oro apsec"} apelegir" data-plan="${k}">Elegir ${p.nombre}</button>
-        ${k === "pro" ? `<button class="aplink apbenlink" id="apBeneficios">Conocer beneficios ›</button>` : ""}
+        ${k === "pro" ? `<button class="aplink apbenlink" id="apBeneficios">Conocer beneficios ›</button>${botonPrueba()}` : ""}
       </div>`).join("")}</div>
     <p class="msgshelp apcentro">Mismo valor por transferencia o tarjeta. Sin permanencia: aportas mes a mes.</p>
     <p class="apletra">No se garantiza que tu WhatsApp nunca sea bloqueado ni restringido: eso lo decide WhatsApp
       y depende del buen uso de la herramienta (a quién le escribes, cuántos mensajes y con qué contenido).</p>`;
+}
+
+// «Probar 7 días gratis» va solo en la tarjeta Pro (pedido de Sanviv, 29/11/2026).
+// Quien ya la usó no lo ve; con la prueba en curso se muestra hasta cuándo.
+function botonPrueba() {
+  if (state.me?.role === "admin") return "";
+  const pr = state.prueba || {};
+  if (pr.hasta) return `<p class="apprueba-act">Prueba gratis activa hasta el <b>${esc(fechaLarga(pr.hasta))}</b></p>`;
+  if (pr.usada || state.plan === "pro") return "";
+  return `<button class="btn-oro apsec apprueba" id="apProbar">Probar 7 días gratis</button>`;
+}
+const fechaLarga = ts => new Date(ts).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "America/Bogota" });
+
+// Única condición: Esencial APROBADO y vigente. Si no lo tiene, se le lleva a
+// pagar Esencial con el aviso arriba. La base decide (iniciar_prueba_pro).
+let avisoPrueba = false;
+async function probarPro() {
+  const btn = $("apProbar");
+  btn.disabled = true; btn.textContent = "Revisando…";
+  const { data, error } = await SB.rpc("iniciar_prueba_pro");
+  if (error) { btn.disabled = false; btn.textContent = "Probar 7 días gratis"; toast("⚠ " + error.message); return; }
+  if (data?.estado === "necesita_esencial") { avisoPrueba = true; planElegido = "esencial"; irA("medio"); return; }
+  if (data?.estado === "ya_usada") toast("Ya usaste tu prueba gratis de Pro");
+  if (data?.estado === "ya_pro") toast("Ya tienes el plan Pro activo");
+  cache = { t: 0, vigente: null };
+  await cargarPlan();
+  if (data?.estado === "activa") irA("prueba_ok"); else pintarVentana();
+  // Mi día y las funciones Pro aparecen sin recargar. Import dinámico: ui.js
+  // importa este módulo y hacerlo estático crearía un ciclo.
+  import("./ui.js").then(m => m.render()).catch(() => {});
+}
+
+function pantallaPruebaOk() {
+  return `<div class="apespera-box">
+      <div class="apreloj">🎉</div>
+      <div class="apnom">¡Tu prueba Pro está activa!</div>
+      <p>Tienes Pro gratis hasta el <b>${esc(fechaLarga(state.prueba?.hasta))}</b>: Mi día, tus leads de HighLevel,
+        el resumen con IA de cada cliente y los envíos sin tope diario.</p>
+      <p class="msgshelp">El resumen con IA de tus clientes se prepara en la noche. Al terminar la prueba vuelves a Esencial solo, sin cobros.</p>
+    </div>`;
+}
+
+function avisoPruebaHTML() {
+  return avisoPrueba ? `<p class="apaviso">Para activar la prueba gratis de Pro primero debes tener el plan <b>Esencial</b> (ya aprobado).
+    Haz tu aporte Esencial y, cuando se apruebe, vuelve a tocar «Probar 7 días gratis».</p>` : "";
 }
 
 function resumenPlan() {
@@ -206,7 +253,7 @@ function resumenPlan() {
 
 function pantallaMedio() {
   const tarjeta = !!PAGO.linkTarjeta;
-  return `${pasos("medio")}${resumenPlan()}
+  return `${avisoPruebaHTML()}${pasos("medio")}${resumenPlan()}
     <div class="apmedio">
       <button class="apopc" id="apTransfer">
         <span class="apico">🏦</span>
@@ -225,7 +272,7 @@ function pantallaTransfer() {
   const p = PLANES[planElegido];
   const admin = state.me?.role === "admin";
   const qr = PAGO.qr?.[planElegido];
-  return `${pasos("transfer")}${resumenPlan()}
+  return `${avisoPruebaHTML()}${pasos("transfer")}${resumenPlan()}
     <div class="aptransfer">
       <div class="apmontogr"><small>Transfiere</small>${pesos(p.monto)}</div>
       ${qr ? `<img class="apqr" src="${esc(qr)}" alt="Código QR para transferir ${pesos(p.monto)}">
@@ -419,7 +466,7 @@ let ultimaApertura = false;  // porEnvio de la ventana abierta, para repintarla 
 // `desde`: «planes» para saltar la explicación (p. ej. desde el tope de masivo).
 export async function abrirAporte(porEnvio = false, desde = "inicio") {
   ultimaApertura = porEnvio;
-  paso = desde;
+  paso = desde; avisoPrueba = false;
   await pintarVentana();
   $("aporteOverlay").classList.add("open");
 }
@@ -437,6 +484,7 @@ async function pintarVentana() {
   $("aporteBody").innerHTML = espera ? pantallaEspera(aviso, porEnvio, activo)
     : paso === "planes" ? pantallaPlanes(ctx)
     : paso === "beneficios" ? pantallaBeneficios()
+    : paso === "prueba_ok" ? pantallaPruebaOk()
     : paso === "medio" ? pantallaMedio()
     : paso === "transfer" ? pantallaTransfer()
     : pantallaInicio(ctx);
@@ -446,9 +494,10 @@ async function pintarVentana() {
   $("aporteOk").classList.toggle("apcerrar", enPasos);
   const on = (id, f) => { const b = $(id); if (b && !b.disabled) b.onclick = f; };
   on("apIrPlanes", () => irA("planes"));
-  document.querySelectorAll(".apelegir").forEach(b => b.onclick = () => { planElegido = b.dataset.plan; irA("medio"); });
+  document.querySelectorAll(".apelegir").forEach(b => b.onclick = () => { avisoPrueba = false; planElegido = b.dataset.plan; irA("medio"); });
   on("apCambiarPlan", () => irA("planes"));
   on("apBeneficios", () => irA("beneficios"));
+  on("apProbar", probarPro);
   on("apBenVolver", () => irA("planes"));
   on("apBenRep", () => animarBeneficios(true));
   on("apBenElegir", () => { planElegido = "pro"; irA("medio"); });

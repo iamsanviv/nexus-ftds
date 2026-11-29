@@ -3064,3 +3064,5 @@ html[data-tema="claro"] .bnbur.yo{background:#DCF8C6;color:#1F2C22}
 @media (min-width:600px){.bnflujo{grid-template-columns:1fr 1fr;align-items:start}.bnflecha{display:none}}
 @media (max-width:420px){.bncrmflujo{grid-template-columns:1fr}.bnviaje{transform:rotate(90deg);text-align:center;animation:none}}
 @media (prefers-reduced-motion:reduce){.apben *{animation:none!important}.bnbur,.bnlista li,.bnllega{opacity:1;transform:none}.bnbarra i{transform:none}}
+.apprueba{width:100%;padding:9px;margin-top:8px}
+.apprueba-act{margin:8px 0 0;text-align:center;font-size:.82rem;color:var(--ok)}
