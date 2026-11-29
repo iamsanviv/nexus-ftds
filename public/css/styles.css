@@ -2973,3 +2973,4 @@ td.ctnum.cero{color:var(--dim);font-weight:500}
 .aprevisar .admuted{font-size:.78rem}
 .aprevisar .apacc{display:flex;gap:6px;align-items:center;margin-left:auto}
 .apmeses{width:auto;padding:4px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.82rem}
+.apletra{font-size:.7rem;line-height:1.45;color:var(--muted);text-align:center;margin-top:8px}
