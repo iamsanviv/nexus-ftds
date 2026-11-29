@@ -34,6 +34,7 @@ cron «notificaciones» (pg_cron, cada minuto) → generar_notificaciones() + re
 | `respondio` / `temperatura` / `escribio_hoy` | trigger `chats_recientes` al cambiar `entrante_en` | cliente + `entrante_en` |
 | `envio` | trigger `mensajes_programados`: el worker cancela o falla un mensaje (`error` no nulo, sin `omitido:`). Ver [[../03-domain/messaging-rules]] «Tope diario» | causa + campaña/actividad + día |
 | `aviso` | admin: Administración › Avisos. `enviar_avisos()` lo llama el trigger de inserción en `avisos` («Ahora») y el cron (programados). A todas las cuentas aprobadas; no se puede apagar | id del aviso |
+| `aporte` | `avisar_aporte()` (al admin: aporte por revisar) y `revisar_aporte()` (al agente: aprobado o rechazado). No se puede apagar. Ver [[aportes]] | id del aviso de aporte |
 
 WhatsApp entrante: título con el **nombre completo** del cliente (antes solo el primero; con muchos José no se sabía quién era. Sin nombre, el teléfono. 27/11/2026). **Un aviso por mensaje**, combinando los hechos nuevos (respondió a tu último envío de ≤3 días, subió de temperatura, primer mensaje del día). El tipo es el más importante encendido: respondió > temperatura > escribió hoy. Solo clientes propios (`owner_id` del chat). Escribió hoy y temperatura solo para leads y pendientes de depósito (lo que lista «Hoy»). Hereda la demora de ~5 min y los huecos de `chats_sync` (ver [[../05-integrations/whatsapp-worker]]: un bridge que no sincroniza no genera avisos).
 

@@ -395,7 +395,7 @@ async function pintarAportes() {
   const [eq, ap, av] = await Promise.all([
     SB.rpc("admin_resumen_equipo"),
     SB.from("aportes").select("*").is("anulado_en", null).order("hasta", { ascending: false }),
-    SB.from("aporte_avisos").select("owner_id, plan, creado_en").order("creado_en", { ascending: false }).limit(200),
+    SB.from("aporte_avisos").select("id, owner_id, plan, creado_en").eq("estado", "pendiente").order("creado_en"),
   ]);
   if (state.vista !== "admin" || seccion !== "aportes") return;
   const err = eq.error || ap.error || av.error;
@@ -413,15 +413,26 @@ async function pintarAportes() {
     return ["gris", "Sin aporte", null];
   };
   const conAporte = cuentas.filter(f => estado(f)[0] === "ok").length;
-  // «Ya hice mi aporte» posterior al último aporte registrado = falta revisarlo.
-  const aviso = {};
-  (av.data || []).forEach(a => { if (!aviso[a.owner_id]) aviso[a.owner_id] = a; });
-  const porRevisar = f => {
-    const a = aviso[f.id], u = ultimo[f.id];
-    return a && (!u || new Date(a.creado_en) > new Date(u.creado_en)) ? a : null;
-  };
+  // «Ya hice mi aporte» pendientes: aprobar crea el aporte y le habilita los
+  // envíos al instante (revisar_aporte, sql/2026-11-29_80_…).
+  const nombreDe = {};
+  (eq.data || []).forEach(f => { nombreDe[f.id] = f.nombre; });
+  const pendientes = av.data || [];
 
   body.innerHTML = `
+    ${pendientes.length ? `<div class="pstitle">Por revisar <span class="cnt">${pendientes.length}</span></div>
+    <div class="admlista aprevisar">${pendientes.map(a => `
+      <div class="admag">
+        <span class="admagnom">${esc(nombreDe[a.owner_id] || "(cuenta)")}</span>
+        <span class="agchip ojo">${esc(PLANES[a.plan].nombre)} · ${pesos(PLANES[a.plan].monto)}</span>
+        <span class="admuted">${esc(fechaTxt(a.creado_en))}</span>
+        <span class="apacc">
+          <select class="apmeses" data-meses="${a.id}" aria-label="Meses">${[1, 3, 6].map(m =>
+            `<option value="${m}">${m} ${m === 1 ? "mes" : "meses"}</option>`).join("")}</select>
+          <button class="pmark mini" data-aprobar="${a.id}">Aprobar</button>
+          <button class="pmark off mini" data-rechazar="${a.id}">Rechazar</button>
+        </span>
+      </div>`).join("")}</div>` : ""}
     <div class="admgrupo">
       <div class="admgtop"><b>Registrar aporte</b></div>
       <div class="frow"><label>Cuenta</label>
@@ -446,7 +457,6 @@ async function pintarAportes() {
       const [cls, txt, a] = estado(f);
       return `<div class="admag">
         <span class="admagnom">${esc(f.nombre || "(sin nombre)")}${f.rol === "director" ? ` <span class="agrol">director</span>` : ""}</span>
-        ${porRevisar(f) ? `<span class="agchip ojo">Avisó: ${esc(PLANES[porRevisar(f).plan].nombre)} · ${esc(fechaTxt(porRevisar(f).creado_en))}</span>` : ""}
         <span class="agchip ${cls}">${esc(txt)}</span>
         ${a && cls !== "mal" ? `<button class="pmark off mini" data-anular="${a.id}">Anular</button>` : ""}
       </div>`;
@@ -477,6 +487,22 @@ async function pintarAportes() {
     toast(`✓ Aporte registrado: ${nombre} ya puede programar envíos`);
     pintarAportes();
   };
+  const revisar = async (b, aprobar) => {
+    const a = pendientes.find(x => String(x.id) === (b.dataset.aprobar || b.dataset.rechazar));
+    const nombre = nombreDe[a.owner_id] || "esta cuenta", plan = PLANES[a.plan];
+    const meses = Number(body.querySelector(`[data-meses="${a.id}"]`).value);
+    if (!confirm(aprobar
+      ? `¿Aprobar el aporte ${plan.nombre} de ${nombre} por ${pesos(plan.monto * meses)} (${meses} ${meses === 1 ? "mes" : "meses"})? Se le habilitan los envíos al instante.`
+      : `¿Rechazar el aviso de ${nombre}? Se le notificará que no se pudo confirmar y podrá volver a avisar.`)) return;
+    b.disabled = true;
+    const { data, error } = await SB.rpc("revisar_aporte", { p_aviso: a.id, p_aprobar: aprobar, p_meses: meses });
+    if (error) { b.disabled = false; return toast("⚠ " + error.message); }
+    toast(data === "ya_revisado" ? "Ese aviso ya estaba revisado"
+      : aprobar ? `✓ Aprobado: ${nombre} ya puede programar envíos` : `Aviso de ${nombre} rechazado`);
+    pintarAportes();
+  };
+  body.querySelectorAll("[data-aprobar]").forEach(b => b.onclick = () => revisar(b, true));
+  body.querySelectorAll("[data-rechazar]").forEach(b => b.onclick = () => revisar(b, false));
   body.querySelectorAll("[data-anular]").forEach(b => b.onclick = async () => {
     if (!confirm("¿Anular este aporte? Esa cuenta dejará de poder programar envíos.")) return;
     const { error } = await SB.from("aportes").update({ anulado_en: new Date().toISOString() }).eq("id", b.dataset.anular);
@@ -484,6 +510,12 @@ async function pintarAportes() {
     toast("Aporte anulado"); pintarAportes();
   });
 }
+
+// Un aviso nuevo llega por Realtime (aporte.js): si el admin está mirando
+// Aportes, aparece sin recargar.
+document.addEventListener("aportes:cambio", () => {
+  if (state.vista === "admin" && seccion === "aportes") pintarAportes();
+});
 
 /* ================= VISTA ================= */
 export async function renderAdmin() {

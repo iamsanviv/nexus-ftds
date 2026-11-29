@@ -61,45 +61,70 @@ async function miUltimoAporte() {
   return data?.[0] || null;
 }
 
-function comoPagar() {
+// Último «Ya hice mi aporte» de la cuenta: pendiente = botón gris hasta que el
+// admin lo revise (sql/2026-11-29_80_aportes_revision_admin.sql).
+async function miUltimoAviso() {
+  const { data } = await SB.from("aporte_avisos").select("id, plan, estado, creado_en, revisado_en, aporte_id, visto_en")
+    .eq("owner_id", state.me.id).order("creado_en", { ascending: false }).limit(1);
+  return data?.[0] || null;
+}
+
+const fechaHora = iso => new Date(iso).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fechaDia = d => new Date(d + "T12:00:00").toLocaleDateString("es-CO", { day: "numeric", month: "long" });
+
+function comoPagar(aviso) {
   const filas = [];
   if (PAGO.llave) filas.push(`<li><b>Transferencia</b> (Bre-B o Nequi) a la llave <b class="apcopiar">${esc(PAGO.llave)}</b></li>`);
   if (PAGO.linkTarjeta) filas.push(`<li><b>Tarjeta</b>: <a href="${esc(PAGO.linkTarjeta)}" target="_blank" rel="noopener">pagar con Mercado Pago</a></li>`);
   if (!filas.length) return `<p class="msgshelp">Muy pronto compartiremos aquí cómo hacer tu aporte.</p>`;
-  // Sin comprobante (Sanviv, 29/11/2026): el agente avisa con el botón, a
-  // Sanviv le llega un WhatsApp, revisa su cuenta y registra el aporte.
-  const admin = state.me?.role === "admin";
-  return `<ul class="apmedios">${filas.join("")}</ul>
-    ${admin ? "" : `<div class="apavisar">
-      <p class="msgshelp">Cuando hayas transferido, elige tu aporte y toca <b>Ya hice mi aporte</b>. Lo revisamos y activamos tus envíos.</p>
-      <div class="admtipo">${Object.entries(PLANES).map(([k, p], i) =>
-        `<label><input type="radio" name="apAvisoPlan" value="${k}"${i ? "" : " checked"}> ${p.nombre}</label>`).join("")}</div>
-      <button class="btn-oro" id="apAvisar">Ya hice mi aporte</button>
-    </div>`}`;
+  const lista = `<ul class="apmedios">${filas.join("")}</ul>`;
+  if (state.me?.role === "admin") return lista;
+  // Sin comprobante (Sanviv, 29/11/2026): el agente avisa, a Sanviv le llega
+  // WhatsApp y notificación, revisa su cuenta y aprueba o rechaza.
+  const enRevision = aviso?.estado === "pendiente";
+  const rechazado = aviso?.estado === "rechazado";
+  const elegido = enRevision ? aviso.plan : "esencial";
+  return `${lista}
+    <div class="apavisar">
+      ${enRevision
+        ? `<p class="msgshelp">Avisaste tu aporte <b>${esc(PLANES[aviso.plan].nombre)}</b> (${esc(fechaHora(aviso.creado_en))}).
+             Te avisaremos aquí en cuanto se revise.</p>`
+        : `${rechazado ? `<p class="apaviso aprech">Tu último aviso (${esc(fechaHora(aviso.creado_en))}) no se pudo confirmar. Revisa que la transferencia haya salido y vuelve a avisar.</p>` : ""}
+           <p class="msgshelp">Cuando hayas transferido, elige tu aporte y toca <b>Ya hice mi aporte</b>. Lo revisamos y activamos tus envíos.</p>`}
+      <div class="admtipo">${Object.entries(PLANES).map(([k, p]) =>
+        `<label><input type="radio" name="apAvisoPlan" value="${k}"${k === elegido ? " checked" : ""}${enRevision ? " disabled" : ""}> ${p.nombre}</label>`).join("")}</div>
+      ${enRevision
+        ? `<button class="btn-oro apespera" id="apAvisar" disabled>⏳ En espera de revisión</button>`
+        : `<button class="btn-oro" id="apAvisar">Ya hice mi aporte</button>`}
+    </div>`;
 }
 
 async function avisarAporte() {
   const btn = $("apAvisar");
   const plan = document.querySelector('input[name="apAvisoPlan"]:checked')?.value || "esencial";
+  const p = PLANES[plan];
+  // Que no sea un clic al pasar: el aviso no se puede deshacer.
+  if (!confirm(`¿Confirmas que ya hiciste tu aporte ${p.nombre} de ${pesos(p.monto)}?\n\n`
+    + "Se enviará una notificación al administrador para que lo revise. No podrás deshacer este aviso.")) return;
   btn.disabled = true; btn.textContent = "Avisando…";
   const { data, error } = await SB.rpc("avisar_aporte", { p_plan: plan });
   if (error) { btn.disabled = false; btn.textContent = "Ya hice mi aporte"; toast("⚠ " + error.message); return; }
-  // La base espacia los avisos (1 min, 5 min, 30 min, 2 h) y responde
-  // 'espera:<segundos>' si todavía no toca.
-  const espera = /^espera:(\d+)$/.exec(data || "");
-  if (espera) {
-    const seg = Number(espera[1]);
-    const txt = seg < 90 ? `${seg} s` : seg < 5400 ? `${Math.ceil(seg / 60)} min` : `${Math.round(seg / 3600)} h`;
-    btn.disabled = false; btn.textContent = "Ya hice mi aporte";
-    toast(`Ya recibimos tu aviso. Podrás volver a avisar en ${txt}`);
-    return;
-  }
-  btn.textContent = "✓ Aviso enviado";
-  toast("✓ Gracias. En cuanto se revise tu aporte se activan tus envíos");
+  toast(data === "en_revision" ? "Ya tienes un aviso en revisión" : "✓ Aviso enviado. Te avisaremos cuando se revise");
+  pintarVentana();
 }
 
+let ultimaApertura = false;  // porEnvio de la ventana abierta, para repintarla igual
+
 export async function abrirAporte(porEnvio = false) {
-  const ult = state.me && state.me.role !== "admin" ? await miUltimoAporte() : null;
+  ultimaApertura = porEnvio;
+  await pintarVentana();
+  $("aporteOverlay").classList.add("open");
+}
+
+async function pintarVentana() {
+  const porEnvio = ultimaApertura;
+  const agente = state.me && state.me.role !== "admin";
+  const [ult, aviso] = agente ? await Promise.all([miUltimoAporte(), miUltimoAviso()]) : [null, null];
   const vencido = ult && ult.hasta < hoyBogota();
   const intro = porEnvio
     ? `<p class="apaviso">Para programar envíos automáticos necesitas un aporte vigente${vencido ? ` (el tuyo venció el ${esc(ult.hasta)})` : ""}.</p>`
@@ -114,10 +139,9 @@ export async function abrirAporte(porEnvio = false) {
         <ul>${p.incluye.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
       </div>`).join("")}</div>
     <div class="pstitle">Cómo aportar</div>
-    ${comoPagar()}
+    ${comoPagar(aviso)}
     <p class="msgshelp">Gracias por ayudar a que el sistema siga funcionando.</p>`;
-  if ($("apAvisar")) $("apAvisar").onclick = avisarAporte;
-  $("aporteOverlay").classList.add("open");
+  if ($("apAvisar") && !$("apAvisar").disabled) $("apAvisar").onclick = avisarAporte;
 }
 
 $("aporteOk").onclick = () => $("aporteOverlay").classList.remove("open");
@@ -126,8 +150,13 @@ $("btnAporte").onclick = () => abrirAporte(false);
 // Al entrar: una vez al día por navegador, y solo si no hay otra ventana
 // abierta (mismo criterio que novedades.js: dos ventanas apiladas no se leen).
 export async function revisarAporte() {
-  if (!state.me || state.me.role === "admin") return;
+  if (!state.me) return;
+  escucharAporte();
+  if (state.me.role === "admin") return avisarPendientesAdmin();
   if (document.querySelector(".overlay.open")) return;
+  // Un resultado sin ver va antes que el recordatorio diario.
+  const aviso = await miUltimoAviso();
+  if (aviso && aviso.estado !== "pendiente" && !aviso.visto_en) return mostrarResultado(aviso);
   let visto = null;
   try { visto = localStorage.getItem(CLAVE_VISTO); } catch { /* sin almacenamiento */ }
   if (visto === hoyBogota()) return;
@@ -135,4 +164,61 @@ export async function revisarAporte() {
   if (document.querySelector(".overlay.open")) return;
   try { localStorage.setItem(CLAVE_VISTO, hoyBogota()); } catch { /* sin almacenamiento */ }
   abrirAporte(false);
+}
+
+/* ---------- Resultado de la revisión y Realtime ---------- */
+
+// Ventana con el resultado, solo para esa cuenta. Se marca visto para no
+// repetirla al volver a entrar.
+async function mostrarResultado(aviso) {
+  cache = { t: 0, vigente: null };
+  const p = PLANES[aviso.plan];
+  let hasta = null;
+  if (aviso.estado === "aprobado" && aviso.aporte_id) {
+    const { data } = await SB.from("aportes").select("hasta").eq("id", aviso.aporte_id).maybeSingle();
+    hasta = data?.hasta || null;
+  }
+  $("aporteBody").innerHTML = aviso.estado === "aprobado"
+    ? `<p class="apaviso apok">✅ Tu aporte ${esc(p.nombre)} fue aprobado.</p>
+       <p>Ya puedes programar seguimientos y mensajes${hasta ? ` hasta el <b>${esc(fechaDia(hasta))}</b>` : ""}. ¡Gracias por ayudar a que el sistema siga funcionando!</p>`
+    : `<p class="apaviso aprech">Tu aporte ${esc(p.nombre)} no se pudo confirmar.</p>
+       <p>No encontramos la transferencia. Revisa que haya salido a la llave <b class="apcopiar">${esc(PAGO.llave)}</b>
+         y vuelve a avisar desde <b>Más › 🤝 Mantener el sistema</b>.</p>`;
+  $("aporteOverlay").classList.add("open");
+  SB.rpc("aporte_aviso_visto", { p_aviso: aviso.id }).then(({ error }) => error && console.warn("aporte:", error));
+}
+
+// Al admin, al entrar: cuántos avisos esperan su revisión.
+async function avisarPendientesAdmin() {
+  const { count } = await SB.from("aporte_avisos").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
+  if (count) toast(`🤝 ${count === 1 ? "Tienes 1 aporte" : `Tienes ${count} aportes`} por revisar en Administración › Aportes`);
+}
+
+let canal = null;
+// Cambios en vivo, sin recargar. RLS filtra lo que llega: el agente recibe solo
+// sus filas, el admin todas.
+function escucharAporte() {
+  if (canal || !state.me) return;
+  const yo = state.me.id;
+  const admin = state.me.role === "admin";
+  canal = SB.channel("aporte-" + yo);
+  if (admin) {
+    canal.on("postgres_changes", { event: "INSERT", schema: "public", table: "aporte_avisos" }, async ({ new: a }) => {
+      const { data } = await SB.from("profiles").select("full_name, email").eq("id", a.owner_id).maybeSingle();
+      const quien = data?.full_name?.trim() || data?.email || "Una cuenta";
+      toast(`🤝 ${quien} avisó su aporte ${PLANES[a.plan]?.nombre || ""}. Revísalo en Administración › Aportes`);
+      document.dispatchEvent(new CustomEvent("aportes:cambio"));
+    });
+  } else {
+    canal.on("postgres_changes", { event: "UPDATE", schema: "public", table: "aporte_avisos", filter: `owner_id=eq.${yo}` }, ({ new: a }) => {
+      if (a.estado === "pendiente" || a.visto_en) return;
+      // Si la ventana de aportes está abierta, el resultado la reemplaza.
+      mostrarResultado(a);
+    });
+    // Un aporte registrado o anulado a mano también cambia lo que puede enviar.
+    canal.on("postgres_changes", { event: "*", schema: "public", table: "aportes", filter: `owner_id=eq.${yo}` }, () => {
+      cache = { t: 0, vigente: null };
+    });
+  }
+  canal.subscribe();
 }
