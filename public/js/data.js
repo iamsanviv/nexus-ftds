@@ -514,7 +514,9 @@ export async function cargarCola() {
   ]);
   if (env.error || pend.error) throw env.error || pend.error;
   return {
-    hoy, tope: TOPE_DIARIO, enviados: env.count || 0,
+    // Pro no tiene tope diario: el worker pregunta `tope_diario(owner)` a la
+    // base (sql 84), que devuelve null para Pro.
+    hoy, tope: state.plan === "pro" ? Infinity : TOPE_DIARIO, enviados: env.count || 0,
     pendientes: (pend.data || []).map(m => ({ t: Date.parse(m.enviar_en), tipo: m.tipo, serie: serieDe(m) })),
   };
 }

@@ -395,7 +395,7 @@ function renderCount() {
     cu.textContent = !sim ? ""
       : nf ? `${nf} no saldrían: límite diario de ${sim.tope}` + (np ? ` · y ${np} ya programados tampoco` : "")
       : np ? `${np} ya programados dejarían de salir por el límite diario`
-      : `hoy: ${sim.enviados} enviados + ${sim.enColaHoy} en cola, de ${sim.tope}`;
+      : `hoy: ${sim.enviados} enviados + ${sim.enColaHoy} en cola` + (Number.isFinite(sim.tope) ? `, de ${sim.tope}` : "");
     cu.classList.toggle("alerta", nf > 0 || np > 0);
     cu.classList.toggle("hidden", !sim);
   }

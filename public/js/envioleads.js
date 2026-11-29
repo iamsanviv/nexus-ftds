@@ -313,7 +313,7 @@ function pintarCuota() {
   const nf = sim.fueraNuevas.size, np = sim.fueraPrevias.length;
   el.textContent = nf ? `${nf} no saldrían: límite diario de ${sim.tope}` + (np ? ` · y ${np} ya programados tampoco` : "")
     : np ? `${np} ya programados dejarían de salir por el límite diario`
-    : `hoy: ${sim.enviados} enviados + ${sim.enColaHoy} en cola, de ${sim.tope}`;
+    : `hoy: ${sim.enviados} enviados + ${sim.enColaHoy} en cola` + (Number.isFinite(sim.tope) ? `, de ${sim.tope}` : "");
   el.classList.toggle("alerta", nf > 0 || np > 0);
   el.classList.remove("hidden");
 }

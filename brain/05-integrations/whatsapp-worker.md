@@ -567,3 +567,5 @@ Arreglo: `go get go.mau.fi/whatsmeow@latest && go mod tidy`, compilar `whatsapp-
 - Algunos bridges pidieron QR tras el reinicio; no se arreglan reiniciando.
 
 Al cerrar el día, reenviar solo lo que sigue teniendo sentido. Cuando falla una invitación, el worker cancela sus recordatorios, links y confirmaciones con `omitido: la invitación no salió`: si se reenvía la invitación, hay que reactivar también esas filas futuras.
+
+**Tope por plan (29/11/2026):** `TOPE_DIARIO = 500` sigue en worker.py (VM1, `/home/ubuntu/nexus-worker/`), pero `cupo_del_agente` ahora pregunta `rpc/tope_diario` por cuenta (`tope_de`): null = Pro sin tope diario; error de la RPC = se aplica 500. El día ya se calcula con hora de Colombia. Pro tiene en cambio un máximo de 45.000 al mes que sostiene la base (`TOPE_MES`). Ver [[../04-features/aportes]].
