@@ -22,7 +22,7 @@ export const PLANES = {
 
 // Datos para pagar. Vacíos = la ventana dice que se compartirán pronto.
 export const PAGO = {
-  llave: "",          // llave Bre-B o número Nequi que recibe transferencias
+  llave: "3122203384", // llave Bre-B / número Nequi (son la misma) que recibe transferencias
   linkTarjeta: "",    // enlace de suscripción de Mercado Pago
   whatsapp: "",       // número al que se manda el comprobante (solo dígitos, con indicativo)
 };
