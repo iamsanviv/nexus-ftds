@@ -2917,14 +2917,52 @@ td.ctnum.cero{color:var(--dim);font-weight:500}
 /* Aporte para mantener el sistema (aporte.js) */
 .apaviso{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600}
 #aporteBody>p{line-height:1.5;margin-bottom:12px}
-.applanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
-.applan{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg)}
-.applantop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
-.applantop b{font-family:'Archivo',sans-serif;font-size:1rem}
-.apmonto{font-family:'Archivo',sans-serif;font-weight:800;color:var(--gold);white-space:nowrap}
-.apmonto small{font-weight:500;color:var(--muted);font-size:.75rem}
-.applan ul,.apmedios{padding-left:18px;font-size:.86rem;line-height:1.5;color:var(--text)}
-.apmedios{margin-bottom:8px}
+.applanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:10px}
+.applan{position:relative;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;padding:18px 16px 16px;background:var(--bg)}
+.applan.apdest{border:2px solid var(--gold);box-shadow:0 6px 22px rgba(232,184,75,.18)}
+.apsello{position:absolute;top:-11px;left:16px;background:var(--gold-fill);color:var(--on-gold);font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px}
+.apsello.apsactual{background:var(--ok);color:#fff}
+.apnom{font-family:'Archivo',sans-serif;font-weight:800;font-size:1.1rem;color:var(--text)}
+.apprecio{font-family:'Archivo',sans-serif;font-weight:800;font-size:1.9rem;color:var(--text);margin:2px 0 12px;letter-spacing:-.02em}
+.apprecio small{font-size:.8rem;font-weight:500;color:var(--muted);letter-spacing:0}
+.apinc{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-direction:column;gap:8px;font-size:.86rem;line-height:1.35;flex:1}
+.apinc li{display:flex;gap:8px;align-items:flex-start}
+.apinc svg{flex:none;color:var(--ok);margin-top:1px}
+.apelegir{width:100%;padding:10px}
+.btn-oro.apsec{background:transparent;color:var(--text);border:1px solid var(--border)}
+.apcentro{text-align:center}
+.apintro p{margin-bottom:10px;line-height:1.5}
+.apsig{display:flex;justify-content:center;margin:6px 0 4px}
+.apsig .btn-oro,.apgrande{padding:11px 22px;font-size:.92rem}
+.apgrande{width:100%}
+.appasos{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 14px;font-size:.74rem;color:var(--muted)}
+.appasos li{flex:1;display:flex;align-items:center;gap:6px;padding-bottom:7px;border-bottom:3px solid var(--border)}
+.appasos li span{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--border);color:var(--muted);font-weight:800;font-size:.66rem}
+.appasos li.actual{color:var(--text);font-weight:700;border-color:var(--gold)}
+.appasos li.actual span,.appasos li.hecho span{background:var(--gold-fill);color:var(--on-gold)}
+.appasos li.hecho{border-color:var(--gold-dim)}
+.apresumen{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface2);border-radius:10px;padding:9px 12px;font-size:.86rem;margin-bottom:12px}
+.aplink{background:none;border:0;color:var(--gold);font-weight:700;font-size:.84rem;cursor:pointer;padding:2px 4px}
+.apmedio{display:flex;flex-direction:column;gap:10px}
+.apopc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--bg);color:var(--text);cursor:pointer;font:inherit}
+.apopc:not(:disabled):hover{border-color:var(--gold)}
+.apopc:disabled{opacity:.5;cursor:default;filter:grayscale(1)}
+.apico{font-size:1.5rem;line-height:1}
+.aptxt{flex:1;display:flex;flex-direction:column;gap:2px}
+.aptxt small{color:var(--muted);font-size:.78rem}
+.apflecha{font-size:1.4rem;color:var(--muted)}
+.apchip{font-size:.68rem;font-weight:700;border:1px solid var(--border);border-radius:99px;padding:2px 8px;color:var(--muted)}
+.aptransfer{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.apmontogr{text-align:center;font-family:'Archivo',sans-serif;font-weight:800;font-size:2rem;color:var(--text)}
+.apmontogr small{display:block;font-size:.74rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.apqr{display:block;margin:0 auto;width:200px;max-width:70%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:10px}
+.apllave{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed var(--gold);border-radius:12px;padding:10px 14px}
+.apllave small{display:block;font-size:.72rem;color:var(--muted)}
+.apllave b{font-family:'Archivo',sans-serif;font-size:1.25rem;letter-spacing:.04em}
+.apinstr{padding-left:20px;font-size:.86rem;line-height:1.55}
+.apespera-box{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0}
+.apreloj{font-size:2.4rem}
+.mbtns .guardar.apcerrar{background:transparent;color:var(--muted);border:1px solid var(--border);font-weight:700}
 .apcopiar{user-select:all;overflow-wrap:anywhere}
 .apavisar{border-top:1px solid var(--border);padding-top:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .apaviso.apok{background:rgba(78,203,141,.14);border-color:var(--ok)}
