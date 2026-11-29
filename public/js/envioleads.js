@@ -394,7 +394,7 @@ async function enviarSinCandado() {
     : "";
   // Aviso del tope diario: si esta tanda no cabe, hay leads que no recibirán
   // nada. Se relee la cola: la cargada al abrir puede tener minutos.
-  // Tope mensual del plan Esencial (500 mensajes de masivo al mes).
+  // Tope mensual del plan Pro (45.000 al mes; sql 84).
   const cupo = await cupoMasivo(n, base);
   if (!cupo.ok) return;
   try { cola = await cargarCola(); } catch { /* se usa la de la apertura */ }

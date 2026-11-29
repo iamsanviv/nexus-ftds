@@ -714,7 +714,7 @@ async function enviarSinCandado(btn) {
   try { masCola = await cargarCola(); } catch { /* sin cola fresca, se usa la de la apertura */ }
   const avisoTope = masCola ? avisoCupo(simCupo(sel), sel.length) : "";
   if (avisoTope && !confirm(avisoTope.trim() + "\n\n¿Enviar de todos modos?")) return;
-  // Tope mensual del plan Esencial (500 mensajes de masivo al mes).
+  // Tope mensual del plan Pro (45.000 al mes; sql 84).
   const cupo = await cupoMasivo(sel.length, enviarEn);
   if (!cupo.ok) return;
 

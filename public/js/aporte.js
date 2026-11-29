@@ -17,10 +17,10 @@ export const PLANES = {
   esencial: { nombre: "Esencial", monto: 39000,
     incluye: ["Seguimientos automáticos de actividades, también con notas de voz",
       "La IA confirma si la persona va a asistir antes de enviarle el link (entiende también sus audios)",
-      "Mensajes masivos y seguimiento a leads: hasta 500 mensajes al mes",
+      "Mensajes masivos y seguimiento a leads: hasta 500 al día (hasta 15.000 al mes)",
       "Seguimiento a asistentes de actividades recientes"] },
   pro: { nombre: "Pro", monto: 59000,
-    incluye: ["Todo lo de Esencial", "Envío de mensajes automáticos sin restricciones ni topes",
+    incluye: ["Todo lo de Esencial", "Envío de mensajes automáticos sin tope diario: hasta 45.000 al mes",
       "Resumen con IA de cada cliente: qué necesita y qué hacer",
       "Lista de los clientes más propensos a comprar, con IA"] },
 };
@@ -60,9 +60,11 @@ export async function exigirAporte() {
 
 // El error que devuelve la base cuando falta el aporte (pestaña vieja, carrera).
 export const esSinAporte = e => /SIN_APORTE/.test(e?.message || "");
-const esTopeMasivo = e => /TOPE_MASIVO/.test(e?.message || "");
+const esTopeMasivo = e => /TOPE_MES|TOPE_MASIVO/.test(e?.message || "");
 
-/* ---------- Plan y tope de masivo (sql/2026-11-29_81_planes_esencial_pro.sql) ---------- */
+/* ---------- Plan y tope mensual (sql/2026-11-29_84_topes_por_plan.sql) ----------
+   Esencial: el tope diario de 500 del worker, sin tope mensual. Pro: sin tope
+   diario, hasta 45.000 al mes. Solo el de Pro se revisa aquí. */
 
 // Plan de hoy: 'admin', 'pro', 'esencial' o null. Se carga al entrar y cuando
 // cambia un aporte propio (Realtime).
@@ -81,19 +83,19 @@ const mesSiguiente = dia => {
   return new Date(Date.UTC(y, m, 1, 12)).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
 };
 
-// Antes de encolar `n` mensajes de masivo que salen en `cuando`. Solo Esencial
-// tiene tope. { ok: false } = no seguir (ya se abrió la ventana). La base lo
+// Antes de encolar `n` mensajes que salen en `cuando`. Solo Pro tiene tope
+// mensual (`data.tope`). { ok: false } = no seguir (ya se abrió la ventana). La base lo
 // vuelve a revisar al insertar (trigger `mensajes_tope_masivo`).
 export async function cupoMasivo(n, cuando = new Date()) {
   const dia = diaBog(cuando);
   const { data, error } = await SB.rpc("mi_plan", { p_fecha: dia });
-  if (error || !data || data.plan !== "esencial") return { ok: true };
+  if (error || !data || !data.tope) return { ok: true };
   const quedan = Math.max(0, data.tope - data.usados);
   if (n > quedan) { ventanaTope({ ...data, dia, n, quedan }); return { ok: false }; }
   return { ok: true, antes: data.usados, despues: data.usados + n, info: { ...data, dia } };
 }
 
-// Después de encolar: aviso al cruzar los 400 del mes.
+// Después de encolar: aviso al cruzar `aviso` (40.000) en el mes.
 export function avisarCupo(r) {
   if (!r?.info || r.antes >= r.info.aviso || r.despues < r.info.aviso) return;
   ventanaTope({ ...r.info, usados: r.despues, esAviso: true });
@@ -104,21 +106,18 @@ function botonEntendido() {
   $("aporteOk").classList.remove("apcerrar");
 }
 
+const miles = n => Number(n).toLocaleString("es-CO");
+
 function ventanaTope({ usados, tope, dia, n, quedan, esAviso }) {
   const vuelve = mesSiguiente(dia);
   botonEntendido();
   $("aporteBody").innerHTML = esAviso
-    ? `<p class="apaviso">Llevas ${usados} de ${tope} mensajes de masivo este mes.</p>
-       <p>Tu plan <b>Esencial</b> incluye ${tope} al mes. Al llegar a ${tope}, el masivo y el seguimiento a leads se detienen
-         hasta el <b>${esc(vuelve)}</b>, o hasta que pases a <b>Pro</b> (masivo sin tope).</p>`
+    ? `<p class="apaviso">Llevas ${miles(usados)} de ${miles(tope)} mensajes este mes.</p>
+       <p>Tu plan <b>Pro</b> incluye hasta ${miles(tope)} al mes. Al llegar, los envíos se detienen hasta el <b>${esc(vuelve)}</b>.</p>`
     : `<p class="apaviso aprech">${quedan
-        ? `Te quedan ${quedan} de ${tope} mensajes de masivo este mes y esta tanda tiene ${n}.`
-        : `Llegaste a los ${tope} mensajes de masivo de este mes.`}</p>
-       <p>${quedan ? `Reduce la selección a ${quedan} o menos, o pasa` : "Podrás volver a enviar masivo el <b>" + esc(vuelve) + "</b>, o pasar"}
-         a <b>Pro</b> para enviar sin tope. Los seguimientos de actividades no tienen tope.</p>`;
-  $("aporteBody").insertAdjacentHTML("beforeend",
-    `<div class="apavisar"><button class="btn-oro" id="apVerPlanes">Ver los planes</button></div>`);
-  $("apVerPlanes").onclick = () => abrirAporte(false, "planes");
+        ? `Te quedan ${miles(quedan)} de ${miles(tope)} mensajes este mes y esta tanda tiene ${miles(n)}.`
+        : `Llegaste a los ${miles(tope)} mensajes de este mes.`}</p>
+       <p>${quedan ? `Reduce la selección a ${miles(quedan)} o menos.` : `Podrás volver a enviar el <b>${esc(vuelve)}</b>.`}</p>`;
   $("aporteOverlay").classList.add("open");
 }
 
@@ -126,7 +125,7 @@ function ventanaTope({ usados, tope, dia, n, quedan, esAviso }) {
 export function manejarErrorEnvio(err) {
   if (esSinAporte(err)) { abrirAporte(true); return true; }
   if (esTopeMasivo(err)) {
-    ventanaTope({ usados: 500, tope: 500, dia: diaBog(new Date()), quedan: 0 });
+    ventanaTope({ usados: 45000, tope: 45000, dia: diaBog(new Date()), quedan: 0 });
     return true;
   }
   return false;
@@ -192,7 +191,9 @@ function pantallaPlanes({ ult, vencido }) {
         <ul class="apinc">${p.incluye.map(i => `<li>${ICONO_OK}<span>${esc(i)}</span></li>`).join("")}</ul>
         <button class="${k === "pro" ? "btn-oro" : "btn-oro apsec"} apelegir" data-plan="${k}">Elegir ${p.nombre}</button>
       </div>`).join("")}</div>
-    <p class="msgshelp apcentro">Mismo valor por transferencia o tarjeta. Sin permanencia: aportas mes a mes.</p>`;
+    <p class="msgshelp apcentro">Mismo valor por transferencia o tarjeta. Sin permanencia: aportas mes a mes.</p>
+    <p class="apletra">No se garantiza que tu WhatsApp nunca sea bloqueado ni restringido: eso lo decide WhatsApp
+      y depende del buen uso de la herramienta (a quién le escribes, cuántos mensajes y con qué contenido).</p>`;
 }
 
 function resumenPlan() {
