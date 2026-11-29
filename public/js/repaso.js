@@ -14,6 +14,7 @@ import { SB } from "./supabase.js";
 import { dbPatch, cargarCola, simularCupo } from "./data.js";
 import { render } from "./ui.js";
 import { canalVinculado } from "./canal.js";
+import { exigirAporte, esSinAporte, abrirAporte } from "./aporte.js";
 import { destinatariosMasivo } from "./masivo.js";
 
 const clave = () => "nexusRepaso:" + state.me.id;
@@ -167,7 +168,7 @@ async function escribirle(c, btn) {
   btn.disabled = true;
   let enCola = false;
   try { enCola = await escribirleSinCandado(c, btn); }
-  catch (err) { toast("⚠ " + err.message); }
+  catch (err) { esSinAporte(err) ? abrirAporte(true) : toast("⚠ " + err.message); }
   finally {
     // En cola queda deshabilitado para este paso: un segundo toque no duplica.
     if (!enCola) { btn.disabled = false; btn.textContent = "⚡ Preguntarle en automático"; }
@@ -181,6 +182,7 @@ async function escribirleSinCandado(c, btn) {
     toast(c.tel ? "Solo puedes escribirle a tus propios clientes" : "Esta persona no tiene teléfono");
     return;
   }
+  if (!(await exigirAporte())) return false;
   // Se vuelve a comprobar al enviar: el canal pudo caerse con el repaso abierto.
   if (!(await canalVinculado())) {
     toast("Tu WhatsApp se desvinculó: usa «Ir al chat» para escribirle desde tu teléfono");
@@ -201,7 +203,7 @@ async function escribirleSinCandado(c, btn) {
     tipo: "masivo", cliente_id: c.id, telefono: c.tel, texto,
     enviar_en: new Date().toISOString(),
   });
-  if (error) { toast("⚠ " + error.message); return false; }
+  if (error) { esSinAporte(error) ? abrirAporte(true) : toast("⚠ " + error.message); return false; }
   btn.textContent = "✓ Mensaje en cola";
   toast(`✓ Mensaje a ${c.nombre.split(" ")[0]} en cola`);
   return true;

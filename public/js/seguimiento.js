@@ -13,6 +13,7 @@ import { state, $, esc, toast, todos, hoyISO, resolverSnippets, syncZoom, ZOOMS,
   esOtroDia, conSaludo, quitarSaludo } from "./state.js";
 import { render } from "./ui.js";
 import { canalVinculado } from "./canal.js";
+import { exigirAporte, esSinAporte, abrirAporte } from "./aporte.js";
 import { porBajar } from "./crm.js";
 import { fechaFila, fechaFilaHTML, filtroLlegada, enRangoLleg } from "./leads.js";
 import { asegurarEntrantes, entranteDe, escribioTras } from "./entrantes.js";
@@ -2032,6 +2033,7 @@ function actualizarConteo() {
 
 async function programar() {
   if (!actSel) { toast("Elige una actividad primero"); return; }
+  if (!(await exigirAporte())) return;
   // Se vuelve a comprobar aquí (no solo al entrar): el canal pudo caerse
   // mientras el agente armaba la selección, y encolar sin canal solo genera
   // errores.
@@ -2463,7 +2465,9 @@ async function programar() {
     // seguimiento activo por persona y actividad», y salta cuando la pantalla
     // tenía datos viejos: dos pestañas abiertas, o alguien programando lo mismo
     // desde otro sitio. El mensaje crudo de Postgres no le dice nada a nadie.
-    if (err.code === "23505" && (err.message || "").includes("uno_activo_por_actividad")) {
+    if (esSinAporte(err)) {
+      abrirAporte(true);
+    } else if (err.code === "23505" && (err.message || "").includes("uno_activo_por_actividad")) {
       toast("⚠ Alguien de esa lista ya tenía seguimiento para esta actividad. "
           + "No se duplicó nada; vuelve a abrir la actividad para ver el estado real.");
       await cargarYaProgramados(actSel.id);

@@ -10,6 +10,7 @@ import { state, $, esc, toast, norm, normBusqueda, resolverSnippets,
   asistioEseDia, fechaCO, fmtF } from "./state.js";
 import { subirImagenMensaje, subirAudioMensaje, guardarHistorialSegmento, cargarCola, simularCupo, avisoCupo } from "./data.js";
 import { canalVinculado } from "./canal.js";
+import { exigirAporte, esSinAporte, abrirAporte } from "./aporte.js";
 import { crearBurbujas } from "./burbujas.js";
 import { esAudioUrl } from "./grabadora.js";
 import { porBajar } from "./crm.js";
@@ -656,7 +657,7 @@ async function enviar() {
   const btn = $("masEnviar");
   btn.disabled = true;
   try { await enviarSinCandado(btn); }
-  catch (err) { toast("⚠ " + err.message); }
+  catch (err) { esSinAporte(err) ? abrirAporte(true) : toast("⚠ " + err.message); }
   finally {
     enviando = false;
     // Literal y no lo que hubiera en el DOM: leerlo puede dejar «Enviando…»
@@ -669,6 +670,7 @@ async function enviar() {
 async function enviarSinCandado(btn) {
   // Un masivo sale por el mismo WhatsApp del agente: sin canal vinculado no
   // se encola nada, porque serían decenas de mensajes fallidos.
+  if (!(await exigirAporte())) return;
   if (!(await canalVinculado())) {
     toast("Vincula tu WhatsApp en «Más → Mi WhatsApp» para poder enviar");
     return;

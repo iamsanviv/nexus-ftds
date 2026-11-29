@@ -2913,3 +2913,16 @@ td.ctnum.cero{color:var(--dim);font-weight:500}
   .clifiltros:has(.fselfila){align-items:flex-start}
   .clifiltros:has(.fselfila) .clifiltros-r{margin-bottom:10px}
 }
+
+/* Aporte para mantener el sistema (aporte.js) */
+.apaviso{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600}
+#aporteBody>p{line-height:1.5;margin-bottom:12px}
+.applanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
+.applan{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.applantop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.applantop b{font-family:'Archivo',sans-serif;font-size:1rem}
+.apmonto{font-family:'Archivo',sans-serif;font-weight:800;color:var(--gold);white-space:nowrap}
+.apmonto small{font-weight:500;color:var(--muted);font-size:.75rem}
+.applan ul,.apmedios{padding-left:18px;font-size:.86rem;line-height:1.5;color:var(--text)}
+.apmedios{margin-bottom:8px}
+.apcopiar{user-select:all;overflow-wrap:anywhere}

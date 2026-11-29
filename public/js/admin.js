@@ -7,6 +7,7 @@
 import { SB } from "./supabase.js";
 import { state, $, esc, toast, usd, norm, MEMBRESIA_DE_NIVEL } from "./state.js";
 import { cargarVentas } from "./data.js";
+import { PLANES } from "./aporte.js";
 
 const CATEGORIAS = [["membresia", "Membresías"], ["servicio", "Servicios"], ["bot", "Bots"]];
 
@@ -371,15 +372,120 @@ async function pintarAvisos() {
   });
 }
 
+/* ================= APORTES ================= */
+// Quién aportó para mantener el sistema y hasta cuándo. Se registra a mano
+// (transferencia o tarjeta): la base solo deja escribir al admin y, con un
+// aporte vigente, los triggers `*_exige_aporte` dejan programar envíos
+// (sql/2026-11-29_79_aportes_bloqueo_envios.sql).
+const hoyBog = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+// «1 mes desde el 29/11» = hasta el 28/12. Se arma en UTC para que el huso del
+// navegador no corra el día.
+function hastaDe(desde, meses) {
+  const [y, m, d] = desde.split("-").map(Number);
+  const fin = new Date(Date.UTC(y, m - 1 + meses, d));
+  // 31/01 + 1 mes no existe: se queda en el último día del mes siguiente.
+  if (fin.getUTCDate() !== d) fin.setUTCDate(0); else fin.setUTCDate(fin.getUTCDate() - 1);
+  return fin.toISOString().slice(0, 10);
+}
+const fechaCorta = iso => new Date(iso + "T12:00:00").toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
+const pesos = n => "$" + Number(n).toLocaleString("es-CO");
+
+async function pintarAportes() {
+  const body = $("admBody");
+  const [eq, ap] = await Promise.all([
+    SB.rpc("admin_resumen_equipo"),
+    SB.from("aportes").select("*").is("anulado_en", null).order("hasta", { ascending: false }),
+  ]);
+  if (state.vista !== "admin" || seccion !== "aportes") return;
+  const err = eq.error || ap.error;
+  if (err) { body.innerHTML = `<div class="naplica">⚠ ${esc(err.message)}</div>`; return; }
+  const hoy = hoyBog();
+  const cuentas = (eq.data || []).filter(f => !f.baja_en)
+    .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
+  const ultimo = {};
+  (ap.data || []).forEach(a => { if (!ultimo[a.owner_id]) ultimo[a.owner_id] = a; });
+  const estado = f => {
+    const a = ultimo[f.id];
+    if (a && a.desde <= hoy && a.hasta >= hoy) return ["ok", `${PLANES[a.plan].nombre} hasta ${fechaCorta(a.hasta)}`, a];
+    if (a && a.desde > hoy) return ["ojo", `Desde ${fechaCorta(a.desde)}`, a];
+    if (a) return ["mal", `Venció ${fechaCorta(a.hasta)}`, a];
+    return ["gris", "Sin aporte", null];
+  };
+  const conAporte = cuentas.filter(f => estado(f)[0] === "ok").length;
+
+  body.innerHTML = `
+    <div class="admgrupo">
+      <div class="admgtop"><b>Registrar aporte</b></div>
+      <div class="frow"><label>Cuenta</label>
+        <select id="apCuenta"><option value="">Elegir…</option>
+          ${cuentas.map(f => `<option value="${f.id}">${esc(f.nombre || "(sin nombre)")}</option>`).join("")}</select></div>
+      <div class="frow"><label>Plan</label>
+        <div class="admtipo">${Object.entries(PLANES).map(([k, p], i) =>
+          `<label><input type="radio" name="apPlan" value="${k}"${i ? "" : " checked"}> ${p.nombre} · ${pesos(p.monto)}</label>`).join("")}</div></div>
+      <div class="frow"><label>Medio</label>
+        <div class="admtipo">
+          <label><input type="radio" name="apMedio" value="transferencia" checked> Transferencia</label>
+          <label><input type="radio" name="apMedio" value="tarjeta"> Tarjeta</label></div></div>
+      <div class="frow"><label>Meses</label>
+        <div class="admtipo">${[1, 3, 6].map((m, i) =>
+          `<label><input type="radio" name="apMeses" value="${m}"${i ? "" : " checked"}> ${m}</label>`).join("")}</div></div>
+      <div class="frow"><label>Desde</label><input id="apDesde" type="date" value="${hoy}"></div>
+      <div class="msgshelp" id="apResumen"></div>
+      <div class="admavacc"><button class="btn-oro" id="apGuardar">Registrar aporte</button></div>
+    </div>
+    <div class="pstitle">Cuentas <span class="cnt">${conAporte} de ${cuentas.length} con aporte</span></div>
+    <div class="admlista">${cuentas.map(f => {
+      const [cls, txt, a] = estado(f);
+      return `<div class="admag">
+        <span class="admagnom">${esc(f.nombre || "(sin nombre)")}${f.rol === "director" ? ` <span class="agrol">director</span>` : ""}</span>
+        <span class="agchip ${cls}">${esc(txt)}</span>
+        ${a && cls !== "mal" ? `<button class="pmark off mini" data-anular="${a.id}">Anular</button>` : ""}
+      </div>`;
+    }).join("") || `<div class="admuted admvacio">No hay cuentas aprobadas</div>`}</div>`;
+
+  const val = n => document.querySelector(`input[name="${n}"]:checked`).value;
+  const resumen = () => {
+    const desde = $("apDesde").value, meses = Number(val("apMeses"));
+    if (!desde) { $("apResumen").textContent = ""; return; }
+    $("apResumen").textContent = `${pesos(PLANES[val("apPlan")].monto * meses)} · cubre hasta el ${fechaCorta(hastaDe(desde, meses))}`;
+  };
+  body.querySelectorAll('input[type="radio"]').forEach(r => r.onchange = resumen);
+  $("apDesde").onchange = resumen;
+  resumen();
+
+  $("apGuardar").onclick = async () => {
+    const owner_id = $("apCuenta").value, desde = $("apDesde").value;
+    if (!owner_id) return toast("⚠ Elige la cuenta");
+    if (!desde) return toast("⚠ Elige desde cuándo");
+    const plan = val("apPlan"), meses = Number(val("apMeses"));
+    const fila = { owner_id, plan, medio: val("apMedio"), monto: PLANES[plan].monto * meses, desde, hasta: hastaDe(desde, meses) };
+    const nombre = $("apCuenta").selectedOptions[0].textContent;
+    if (!confirm(`¿Registrar aporte ${PLANES[plan].nombre} de ${nombre} por ${pesos(fila.monto)}, del ${fechaCorta(desde)} al ${fechaCorta(fila.hasta)}?`)) return;
+    const btn = $("apGuardar"); btn.disabled = true;
+    const { error } = await SB.from("aportes").insert(fila);
+    btn.disabled = false;
+    if (error) return toast("⚠ " + error.message);
+    toast(`✓ Aporte registrado: ${nombre} ya puede programar envíos`);
+    pintarAportes();
+  };
+  body.querySelectorAll("[data-anular]").forEach(b => b.onclick = async () => {
+    if (!confirm("¿Anular este aporte? Esa cuenta dejará de poder programar envíos.")) return;
+    const { error } = await SB.from("aportes").update({ anulado_en: new Date().toISOString() }).eq("id", b.dataset.anular);
+    if (error) return toast("⚠ " + error.message);
+    toast("Aporte anulado"); pintarAportes();
+  });
+}
+
 /* ================= VISTA ================= */
 export async function renderAdmin() {
-  $("admSecciones").innerHTML = [["productos", "Productos"], ["equipo", "Agentes"], ["avisos", "Avisos"]].map(([k, t]) =>
+  $("admSecciones").innerHTML = [["productos", "Productos"], ["equipo", "Agentes"], ["aportes", "Aportes"], ["avisos", "Avisos"]].map(([k, t]) =>
     `<button class="pill ${k === seccion ? "on" : ""}" data-s="${k}">${t}</button>`).join("");
   $("admSecciones").querySelectorAll(".pill").forEach(b =>
     b.onclick = () => { seccion = b.dataset.s; renderAdmin(); });
   $("admBody").innerHTML = `<div class="naplica">Cargando…</div>`;
   if (seccion === "equipo") return pintarEquipo();
   if (seccion === "avisos") return pintarAvisos();
+  if (seccion === "aportes") return pintarAportes();
   try { await cargarProductos(); }
   catch (e) { $("admBody").innerHTML = `<div class="naplica">⚠ ${esc(e.message)}</div>`; return; }
   if (state.vista === "admin" && seccion === "productos") pintarProductos();
