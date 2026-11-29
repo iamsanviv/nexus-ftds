@@ -17,7 +17,7 @@ import { state, $, esc, toast, normBusqueda, esLead, componerMensaje,
   horaDeCliente, etiquetaZona } from "./state.js";
 import { subirImagenMensaje, guardarHistorialSegmento, cargarCola, simularCupo, avisoCupo, cargarPlantillasEnviadas } from "./data.js";
 import { canalVinculado } from "./canal.js";
-import { exigirAporte, esSinAporte, abrirAporte } from "./aporte.js";
+import { exigirAporte, manejarErrorEnvio, cupoMasivo, avisarCupo } from "./aporte.js";
 import { destinatariosMasivo } from "./masivo.js";
 import { crearBurbujas } from "./burbujas.js";
 import { esAudioUrl } from "./grabadora.js";
@@ -359,7 +359,7 @@ async function enviar() {
   enviando = true;
   $("ldEnviar").disabled = true;
   try { await enviarSinCandado(); }
-  catch (err) { esSinAporte(err) ? abrirAporte(true) : toast("⚠ " + err.message); }
+  catch (err) { if (!manejarErrorEnvio(err)) toast("⚠ " + err.message); }
   finally { enviando = false; pintarCuando(); pintarConteo(); }
 }
 
@@ -394,6 +394,9 @@ async function enviarSinCandado() {
     : "";
   // Aviso del tope diario: si esta tanda no cabe, hay leads que no recibirán
   // nada. Se relee la cola: la cargada al abrir puede tener minutos.
+  // Tope mensual del plan Esencial (500 mensajes de masivo al mes).
+  const cupo = await cupoMasivo(n, base);
+  if (!cupo.ok) return;
   try { cola = await cargarCola(); } catch { /* se usa la de la apertura */ }
   const avisoCuota = cola ? avisoCupo(simCupo(lista, base.getTime()), n, "leads") : "";
   // Plantilla repetida: se avisa con nombres, no se quita sola de la selección
@@ -434,6 +437,7 @@ async function enviarSinCandado() {
 
   await guardarHistorialSegmento({ clienteIds: lista.map(c => c.id), nombre: `✉ ${nombreCamp}`, clave: `cam:${camp.id}` });
   toast(`✓ Seguimiento ${cuando === "prog" ? "programado" : "en cola"} para ${n} lead${n === 1 ? "" : "s"}`);
+  avisarCupo(cupo);
   $("ldOverlay").classList.remove("open");
   await cargarPlantillasEnviadas();
   alTerminar?.();

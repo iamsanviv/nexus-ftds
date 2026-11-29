@@ -7,7 +7,10 @@ Pedido por Sanviv el 29/11/2026. Se plantea como un **aporte simbólico** para c
 - Entrar y consultar el panel: gratis para todas las cuentas aprobadas.
 - Programar envíos (seguimientos de actividades, masivo, seguimiento a leads, «Escribirle» del repaso) exige un aporte vigente.
 - El admin queda exento.
-- Por ahora cualquiera de los dos planes desbloquea todo. Las diferencias de plan (tope de masivo en Esencial, IA solo en Pro) todavía no se aplican.
+- Diferencias de plan (Sanviv, 29/11/2026; `sql/2026-11-29_81_planes_esencial_pro.sql`). `plan_vigente(owner)` = `admin` / `pro` / `esencial` / null (con dos vigentes manda Pro); el panel lo lee con `mi_plan(fecha)` (`state.plan`, `esPro()` en `aporte.js`).
+  - **Esencial**: seguimientos, pregunta antes del link con transcripción de audios (ya era de todos) y masivo con **tope de 500 mensajes al mes**. Cuenta filas `tipo = 'masivo'` con `campana_id` (masivo y seguimiento a leads; `masivo_parte` no), sin canceladas ni con error, por el mes de `enviar_en` en Bogotá. El panel avisa antes de encolar (`cupoMasivo`: si la tanda no cabe, ventana con cuántos quedan) y al cruzar 400 (`avisarCupo`). El trigger `mensajes_tope_masivo` lo sostiene en la base (`TOPE_MASIVO`): la fila 501 corta la tanda entera.
+  - **Pro**: masivo sin tope, resumen nocturno con IA (necesidad, qué hacer, propensión) y los 5 más propensos en Mi día. `resumen_ia_pendiente()` ya no usa `resumen_ia_agentes`: entrega los clientes de quien tenga plan `pro` o `admin`. El script de la VM no cambió, pero solo lee bridges de VM1: un Pro con bridge en VM2 no recibe resumen hasta llevar el script allá.
+  - Aprobar un aporte de otro plan (Esencial → Pro) empieza hoy; del mismo plan, encadena tras el vigente.
 
 Planes (en pesos, mismo precio por tarjeta o transferencia; Sanviv asume la comisión de Mercado Pago): Esencial $39.000/mes, Pro $62.000/mes. Fuente: `PLANES` en `public/js/aporte.js`.
 

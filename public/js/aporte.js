@@ -15,9 +15,11 @@ import { state, $, esc, toast } from "./state.js";
 // comisión de la tarjeta, 29/11/2026).
 export const PLANES = {
   esencial: { nombre: "Esencial", monto: 39000,
-    incluye: ["Seguimientos automáticos de actividades", "Mensajes masivos y seguimiento a leads", "Escribirle a alguien desde el repaso"] },
+    incluye: ["Seguimientos automáticos de actividades", "Pregunta antes del link con IA, incluida la transcripción de audios",
+      "Masivo y seguimiento a leads: hasta 500 mensajes al mes", "Escribirle a alguien desde el repaso"] },
   pro: { nombre: "Pro", monto: 62000,
-    incluye: ["Todo lo de Esencial", "Funciones con IA: pregunta antes del link y resumen nocturno", "Masivo sin tope mensual"] },
+    incluye: ["Todo lo de Esencial", "Masivo sin tope mensual", "Resumen con IA de cada cliente: qué necesita y qué hacer",
+      "Los clientes más propensos a comprar"] },
 };
 
 // Datos para pagar. Vacíos = la ventana dice que se compartirán pronto.
@@ -53,6 +55,71 @@ export async function exigirAporte() {
 
 // El error que devuelve la base cuando falta el aporte (pestaña vieja, carrera).
 export const esSinAporte = e => /SIN_APORTE/.test(e?.message || "");
+const esTopeMasivo = e => /TOPE_MASIVO/.test(e?.message || "");
+
+/* ---------- Plan y tope de masivo (sql/2026-11-29_81_planes_esencial_pro.sql) ---------- */
+
+// Plan de hoy: 'admin', 'pro', 'esencial' o null. Se carga al entrar y cuando
+// cambia un aporte propio (Realtime).
+export async function cargarPlan() {
+  if (!state.me) return;
+  const { data, error } = await SB.rpc("mi_plan");
+  if (error) { console.warn("plan:", error); return; }
+  state.plan = data?.plan ?? null;
+}
+// Funciones de Pro (resumen IA, propensos). El admin siempre.
+export const esPro = () => state.me?.role === "admin" || state.plan === "pro" || state.plan === "admin";
+
+const diaBog = d => new Date(d.getTime() - 5 * 3600e3).toISOString().slice(0, 10);
+const mesSiguiente = dia => {
+  const [y, m] = dia.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 1, 12)).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
+};
+
+// Antes de encolar `n` mensajes de masivo que salen en `cuando`. Solo Esencial
+// tiene tope. { ok: false } = no seguir (ya se abrió la ventana). La base lo
+// vuelve a revisar al insertar (trigger `mensajes_tope_masivo`).
+export async function cupoMasivo(n, cuando = new Date()) {
+  const dia = diaBog(cuando);
+  const { data, error } = await SB.rpc("mi_plan", { p_fecha: dia });
+  if (error || !data || data.plan !== "esencial") return { ok: true };
+  const quedan = Math.max(0, data.tope - data.usados);
+  if (n > quedan) { ventanaTope({ ...data, dia, n, quedan }); return { ok: false }; }
+  return { ok: true, antes: data.usados, despues: data.usados + n, info: { ...data, dia } };
+}
+
+// Después de encolar: aviso al cruzar los 400 del mes.
+export function avisarCupo(r) {
+  if (!r?.info || r.antes >= r.info.aviso || r.despues < r.info.aviso) return;
+  ventanaTope({ ...r.info, usados: r.despues, esAviso: true });
+}
+
+function ventanaTope({ usados, tope, dia, n, quedan, esAviso }) {
+  const vuelve = mesSiguiente(dia);
+  $("aporteBody").innerHTML = esAviso
+    ? `<p class="apaviso">Llevas ${usados} de ${tope} mensajes de masivo este mes.</p>
+       <p>Tu plan <b>Esencial</b> incluye ${tope} al mes. Al llegar a ${tope}, el masivo y el seguimiento a leads se detienen
+         hasta el <b>${esc(vuelve)}</b>, o hasta que pases a <b>Pro</b> (masivo sin tope).</p>`
+    : `<p class="apaviso aprech">${quedan
+        ? `Te quedan ${quedan} de ${tope} mensajes de masivo este mes y esta tanda tiene ${n}.`
+        : `Llegaste a los ${tope} mensajes de masivo de este mes.`}</p>
+       <p>${quedan ? `Reduce la selección a ${quedan} o menos, o pasa` : "Podrás volver a enviar masivo el <b>" + esc(vuelve) + "</b>, o pasar"}
+         a <b>Pro</b> para enviar sin tope. Los seguimientos de actividades no tienen tope.</p>`;
+  $("aporteBody").insertAdjacentHTML("beforeend",
+    `<div class="apavisar"><button class="btn-oro" id="apVerPlanes">Ver los planes</button></div>`);
+  $("apVerPlanes").onclick = () => abrirAporte(false);
+  $("aporteOverlay").classList.add("open");
+}
+
+// Para los catch de masivo y seguimiento a leads: true = ya se mostró.
+export function manejarErrorEnvio(err) {
+  if (esSinAporte(err)) { abrirAporte(true); return true; }
+  if (esTopeMasivo(err)) {
+    ventanaTope({ usados: 500, tope: 500, dia: diaBog(new Date()), quedan: 0 });
+    return true;
+  }
+  return false;
+}
 
 async function miUltimoAporte() {
   const { data } = await SB.from("aportes").select("plan, hasta")
@@ -218,6 +285,7 @@ function escucharAporte() {
     // Un aporte registrado o anulado a mano también cambia lo que puede enviar.
     canal.on("postgres_changes", { event: "*", schema: "public", table: "aportes", filter: `owner_id=eq.${yo}` }, () => {
       cache = { t: 0, vigente: null };
+      cargarPlan();
     });
   }
   canal.subscribe();
