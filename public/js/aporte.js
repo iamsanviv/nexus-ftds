@@ -17,7 +17,7 @@ export const PLANES = {
   esencial: { nombre: "Esencial", monto: 39000,
     incluye: ["Seguimientos automáticos de actividades", "Pregunta antes del link con IA, incluida la transcripción de audios",
       "Masivo y seguimiento a leads: hasta 500 mensajes al mes", "Escribirle a alguien desde el repaso"] },
-  pro: { nombre: "Pro", monto: 62000,
+  pro: { nombre: "Pro", monto: 59000,
     incluye: ["Todo lo de Esencial", "Masivo sin tope mensual", "Resumen con IA de cada cliente: qué necesita y qué hacer",
       "Los clientes más propensos a comprar"] },
 };

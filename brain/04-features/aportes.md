@@ -12,7 +12,7 @@ Pedido por Sanviv el 29/11/2026. Se plantea como un **aporte simbólico** para c
   - **Pro**: masivo sin tope, resumen nocturno con IA (necesidad, qué hacer, propensión) y los 5 más propensos en Mi día. `resumen_ia_pendiente()` ya no usa `resumen_ia_agentes`: entrega los clientes de quien tenga plan `pro` o `admin`. El script de la VM no cambió, pero solo lee bridges de VM1: un Pro con bridge en VM2 no recibe resumen hasta llevar el script allá.
   - Aprobar un aporte de otro plan (Esencial → Pro) empieza hoy; del mismo plan, encadena tras el vigente.
 
-Planes (en pesos, mismo precio por tarjeta o transferencia; Sanviv asume la comisión de Mercado Pago): Esencial $39.000/mes, Pro $62.000/mes. Fuente: `PLANES` en `public/js/aporte.js`.
+Planes (en pesos, mismo precio por tarjeta o transferencia; Sanviv asume la comisión de Mercado Pago): Esencial $39.000/mes, Pro $59.000/mes (bajó de $62.000 el 29/11/2026, sql 82). Fuente: `PLANES` en `public/js/aporte.js`.
 
 ## Dónde vive
 
