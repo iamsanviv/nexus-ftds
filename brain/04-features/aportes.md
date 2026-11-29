@@ -18,7 +18,7 @@ Planes (en pesos, mismo precio por tarjeta o transferencia; Sanviv asume la comi
 - `public/js/aporte.js`: ventana «Ayúdanos a mantener el sistema», `exigirAporte()` al inicio de cada flujo de envío y `esSinAporte()` para el error de la base. Al entrar se muestra una vez al día por navegador, después del repaso y del aviso del equipo.
 - Administración › Aportes (`admin.js`): registrar aporte (cuenta, plan, medio, 1/3/6 meses, desde) y anular.
 - `PAGO` en `aporte.js`: llave Bre-B/Nequi (3122203384) y enlace de Mercado Pago (vacío = no se muestra).
-- **Sin comprobante** (decisión de Sanviv): el agente toca «Ya hice mi aporte» → RPC `avisar_aporte(plan)` guarda la fila en `aporte_avisos` y encola un WhatsApp desde el canal del admin al +573122203384. Máximo un aviso cada 6 h por cuenta. Administración › Aportes muestra «Avisó» cuando el aviso es posterior al último aporte registrado. Sanviv revisa su Nequi y registra el aporte a mano.
+- **Sin comprobante** (decisión de Sanviv): el agente toca «Ya hice mi aporte» → RPC `avisar_aporte(plan)` guarda la fila en `aporte_avisos` y encola un WhatsApp desde el canal del admin al +573122203384. Espera creciente entre avisos de una cuenta (1 min, 5 min, 30 min, 2 h, contando las últimas 24 h); la RPC responde `espera:<segundos>`. Administración › Aportes muestra «Avisó» cuando el aviso es posterior al último aporte registrado. Sanviv revisa su Nequi y registra el aporte a mano.
 
 ## Por qué en la base
 

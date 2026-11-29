@@ -110,8 +110,10 @@ create trigger campanas_exige_aporte before insert on public.campanas
 -- comprobante, él revisa la cuenta y registra el aporte a mano).
 --
 -- El aviso queda en `aporte_avisos` para que Administración › Aportes muestre
--- quién dice haber pagado. Un aviso por cuenta cada 6 h: tocar el botón varias
--- veces no debe llenarle el WhatsApp.
+-- quién dice haber pagado. Espera creciente entre avisos de una misma cuenta
+-- (Sanviv, 29/11/2026): el primero sale ya; después 1 min, 5 min, 30 min y
+-- 2 h, contando los avisos de las últimas 24 h. Así un agente puede insistir
+-- pronto si se equivocó, pero no llenarle el WhatsApp a quien revisa.
 create table if not exists public.aporte_avisos (
   id bigint generated always as identity primary key,
   owner_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
@@ -139,6 +141,9 @@ declare
   v_admin uuid;
   v_nombre text;
   v_monto text;
+  v_n int;
+  v_ultimo timestamptz;
+  v_espera interval;
 begin
   if auth.uid() is null or not public.aprobado() then
     raise exception 'Cuenta no aprobada' using errcode = '42501';
@@ -146,9 +151,13 @@ begin
   if p_plan not in ('esencial', 'pro') then
     raise exception 'Plan desconocido' using errcode = '22023';
   end if;
-  if exists (select 1 from public.aporte_avisos
-             where owner_id = auth.uid() and creado_en > now() - interval '6 hours') then
-    return 'ya_avisado';
+  select count(*), max(creado_en) into v_n, v_ultimo from public.aporte_avisos
+   where owner_id = auth.uid() and creado_en > now() - interval '24 hours';
+  v_espera := case least(v_n, 4) when 0 then interval '0' when 1 then interval '1 minute'
+              when 2 then interval '5 minutes' when 3 then interval '30 minutes' else interval '2 hours' end;
+  -- 'espera:<segundos>' le dice al panel cuánto falta para poder volver a avisar.
+  if v_ultimo is not null and v_ultimo + v_espera > now() then
+    return 'espera:' || ceil(extract(epoch from (v_ultimo + v_espera - now())))::int;
   end if;
 
   insert into public.aporte_avisos (owner_id, plan) values (auth.uid(), p_plan);

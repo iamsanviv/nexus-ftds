@@ -84,11 +84,18 @@ async function avisarAporte() {
   btn.disabled = true; btn.textContent = "Avisando…";
   const { data, error } = await SB.rpc("avisar_aporte", { p_plan: plan });
   if (error) { btn.disabled = false; btn.textContent = "Ya hice mi aporte"; toast("⚠ " + error.message); return; }
-  // Un aviso cada 6 h: tocar varias veces no le llena el WhatsApp a quien revisa.
-  btn.textContent = data === "ya_avisado" ? "✓ Ya nos habías avisado" : "✓ Aviso enviado";
-  toast(data === "ya_avisado"
-    ? "Ya recibimos tu aviso: en cuanto se revise se activan tus envíos"
-    : "✓ Gracias. En cuanto se revise tu aporte se activan tus envíos");
+  // La base espacia los avisos (1 min, 5 min, 30 min, 2 h) y responde
+  // 'espera:<segundos>' si todavía no toca.
+  const espera = /^espera:(\d+)$/.exec(data || "");
+  if (espera) {
+    const seg = Number(espera[1]);
+    const txt = seg < 90 ? `${seg} s` : seg < 5400 ? `${Math.ceil(seg / 60)} min` : `${Math.round(seg / 3600)} h`;
+    btn.disabled = false; btn.textContent = "Ya hice mi aporte";
+    toast(`Ya recibimos tu aviso. Podrás volver a avisar en ${txt}`);
+    return;
+  }
+  btn.textContent = "✓ Aviso enviado";
+  toast("✓ Gracias. En cuanto se revise tu aporte se activan tus envíos");
 }
 
 export async function abrirAporte(porEnvio = false) {
