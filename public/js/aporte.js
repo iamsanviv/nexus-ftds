@@ -231,21 +231,30 @@ function pantallaTransfer() {
         <li>Envía exactamente <b>${pesos(p.monto)}</b>.</li>
         <li>Vuelve aquí y toca <b>Ya hice mi aporte</b>.</li>
       </ol>
-      ${admin ? "" : `<button class="btn-oro apgrande" id="apAvisar">Ya hice mi aporte</button>
-        <p class="msgshelp apcentro">Lo revisamos y activamos tus envíos. Te avisamos con una notificación.</p>`}
+      ${admin ? "" : `<button class="btn-oro apgrande" id="apAvisar">Ya hice mi aporte</button>`}
     </div>`;
 }
 
-function pantallaEspera(aviso, porEnvio) {
+// Aviso pendiente. Normalmente el plan ya está activo (sql 83: confianza
+// primero); si la cuenta tuvo un aviso rechazado, espera la aprobación.
+function pantallaEspera(aviso, porEnvio, activo) {
   const p = PLANES[aviso.plan];
+  if (activo) return `
+    <div class="apespera-box">
+      <div class="apreloj">✅</div>
+      <div class="apnom">¡Listo! Tu plan ${esc(p.nombre)} está activo</div>
+      <p>Tu pago de <b>${pesos(p.monto)}</b> (${esc(fechaHora(aviso.creado_en))}) está en revisión.
+        Mientras tanto puedes usar el plan con normalidad.</p>
+      <p class="msgshelp">Te avisaremos con una notificación cuando se apruebe.</p>
+    </div>`;
   return `
-    ${porEnvio ? `<p class="apaviso">Aún no puedes programar envíos: tu aporte está en proceso de aprobación.</p>` : ""}
+    ${porEnvio ? `<p class="apaviso">Aún no puedes programar envíos: tu pago está en revisión.</p>` : ""}
     <div class="apespera-box">
       <div class="apreloj">⏳</div>
-      <div class="apnom">Aporte en proceso de aprobación</div>
-      <p>Avisaste tu aporte <b>${esc(p.nombre)}</b> de <b>${pesos(p.monto)}</b> (${esc(fechaHora(aviso.creado_en))}).</p>
+      <div class="apnom">Pago en revisión</div>
+      <p>Avisaste tu pago <b>${esc(p.nombre)}</b> de <b>${pesos(p.monto)}</b> (${esc(fechaHora(aviso.creado_en))}).</p>
       <p class="msgshelp">Apenas se apruebe, tus envíos se activan solos, sin recargar, y te llega una notificación.</p>
-      <button class="btn-oro apespera apgrande" disabled>En espera de revisión</button>
+      <button class="btn-oro apespera apgrande" disabled>En revisión</button>
     </div>`;
 }
 
@@ -253,12 +262,15 @@ async function avisarAporte() {
   const btn = $("apAvisar");
   const p = PLANES[planElegido];
   // Que no sea un clic al pasar: el aviso no se puede deshacer.
-  if (!confirm(`¿Confirmas que ya hiciste tu aporte ${p.nombre} de ${pesos(p.monto)}?\n\n`
-    + "Se enviará una notificación al administrador para que lo revise. No podrás deshacer este aviso.")) return;
+  if (!confirm(`¿Confirmas que ya transferiste ${pesos(p.monto)} del plan ${p.nombre}?`)) return;
   btn.disabled = true; btn.textContent = "Avisando…";
   const { data, error } = await SB.rpc("avisar_aporte", { p_plan: planElegido });
   if (error) { btn.disabled = false; btn.textContent = "Ya hice mi aporte"; toast("⚠ " + error.message); return; }
-  toast(data === "en_revision" ? "Ya tienes un aviso en revisión" : "✓ Aviso enviado. Te avisaremos cuando se revise");
+  if (data === "en_revision") toast("Ya tienes un pago en revisión");
+  // «activo»: el plan ya cuenta para la base; se recarga para que el panel
+  // (tope, funciones Pro) lo vea sin recargar la página.
+  cache = { t: 0, vigente: null };
+  await cargarPlan();
   pintarVentana();
 }
 
@@ -281,7 +293,8 @@ async function pintarVentana() {
   const vencido = ult && ult.hasta < hoyBogota();
   const ctx = { porEnvio, ult, vencido, aviso };
   const espera = aviso?.estado === "pendiente";
-  $("aporteBody").innerHTML = espera ? pantallaEspera(aviso, porEnvio)
+  const activo = espera && (state.plan === aviso.plan || state.plan === "pro");
+  $("aporteBody").innerHTML = espera ? pantallaEspera(aviso, porEnvio, activo)
     : paso === "planes" ? pantallaPlanes(ctx)
     : paso === "medio" ? pantallaMedio()
     : paso === "transfer" ? pantallaTransfer()
@@ -337,13 +350,16 @@ async function mostrarResultado(aviso) {
     const { data } = await SB.from("aportes").select("hasta").eq("id", aviso.aporte_id).maybeSingle();
     hasta = data?.hasta || null;
   }
+  // Aprobar o rechazar cambia el plan (rechazar apaga el que estaba activo).
+  await cargarPlan();
   botonEntendido();
   $("aporteBody").innerHTML = aviso.estado === "aprobado"
-    ? `<p class="apaviso apok">✅ Tu aporte ${esc(p.nombre)} fue aprobado.</p>
-       <p>Ya puedes programar seguimientos y mensajes${hasta ? ` hasta el <b>${esc(fechaDia(hasta))}</b>` : ""}. ¡Gracias por ayudar a que el sistema siga funcionando!</p>`
-    : `<p class="apaviso aprech">Tu aporte ${esc(p.nombre)} no se pudo confirmar.</p>
+    ? `<p class="apaviso apok">✅ Tu pago ${esc(p.nombre)} fue aprobado.</p>
+       <p>Tu plan sigue activo${hasta ? ` hasta el <b>${esc(fechaDia(hasta))}</b>` : ""}. ¡Gracias por ayudar a que el sistema siga funcionando!</p>`
+    : `<p class="apaviso aprech">Tu pago ${esc(p.nombre)} no se pudo confirmar.</p>
        <p>No encontramos la transferencia. Revisa que haya salido a la llave <b class="apcopiar">${esc(PAGO.llave)}</b>
-         y vuelve a avisar desde <b>Más › 🤝 Mantener el sistema</b>.</p>`;
+         y vuelve a avisar desde <b>Más › 🤝 Mantener el sistema</b>.</p>
+       ${state.plan ? "" : `<p class="msgshelp">Mientras tanto, los seguimientos automáticos y los envíos quedan pausados.</p>`}`;
   $("aporteOverlay").classList.add("open");
   SB.rpc("aporte_aviso_visto", { p_aviso: aviso.id }).then(({ error }) => error && console.warn("aporte:", error));
 }
