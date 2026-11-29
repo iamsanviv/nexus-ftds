@@ -93,6 +93,8 @@ function abrirMenuFiltro(btn, titulo, items, actual, elegir) {
 
 /* ================= RENDER PRINCIPAL ================= */
 export function render() {
+  // Si el plan Pro se apaga (aporte rechazado) con Mi día abierto, vuelve a Comunidad.
+  if (state.vista === "midia" && !tieneMiDia()) { state.vista = "cliente"; state.modulo = "comunidad"; }
   $("abrirModal").textContent = state.modulo === "leads" ? "+ Lead" : "+ Cliente";
   renderShell();
   const isLead = state.modulo === "leads";

@@ -21,6 +21,7 @@ export const PLANES = {
       "Seguimiento a asistentes de actividades recientes"] },
   pro: { nombre: "Pro", monto: 59000,
     incluye: ["Todo lo de Esencial", "Envío de mensajes automáticos sin tope diario: hasta 45.000 al mes",
+      "Mi día: tu guía diaria, con tus leads de HighLevel que llegan solos",
       "Resumen con IA de cada cliente: qué necesita y qué hacer",
       "Lista de los clientes más propensos a comprar, con IA"] },
 };
@@ -190,6 +191,7 @@ function pantallaPlanes({ ult, vencido }) {
         <div class="apprecio">${pesos(p.monto)}<small> / mes</small></div>
         <ul class="apinc">${p.incluye.map(i => `<li>${ICONO_OK}<span>${esc(i)}</span></li>`).join("")}</ul>
         <button class="${k === "pro" ? "btn-oro" : "btn-oro apsec"} apelegir" data-plan="${k}">Elegir ${p.nombre}</button>
+        ${k === "pro" ? `<button class="aplink apbenlink" id="apBeneficios">Conocer beneficios ›</button>` : ""}
       </div>`).join("")}</div>
     <p class="msgshelp apcentro">Mismo valor por transferencia o tarjeta. Sin permanencia: aportas mes a mes.</p>
     <p class="apletra">No se garantiza que tu WhatsApp nunca sea bloqueado ni restringido: eso lo decide WhatsApp
@@ -278,6 +280,140 @@ async function avisarAporte() {
   pintarVentana();
 }
 
+/* ---------- «Conocer beneficios» de Pro (pedido de Sanviv, 29/11/2026) ----------
+   Nadie sube a Pro si no ve lo que gana: se muestra con un ejemplo animado qué
+   hace la IA y DÓNDE lo verá en el panel (réplicas pequeñas de las pantallas
+   reales). Los clientes son de ejemplo y lo dice. Maqueta aprobada:
+   https://claude.ai/artifact/UEFtZkB1o4mJ3rtMwqagV3 */
+const MINI_TABS = on => `<div class="bnmtabs">${["Mi día", "Comunidad", "Leads", "Seguimiento", "Ventas"]
+  .map(t => `<span${t === on ? ` class="on"` : ""}>${t}</span>`).join("")}</div>`;
+const NIVEL = (n, txt) => `<span class="bnprop bn${n}"><i></i>${txt}</span>`;
+const PROPENSOS = [
+  ["Andrea Gómez", "Dijo que paga el viernes", "alta", "Alta", 94],
+  ["Carlos Restrepo", "Pidió el link de pago dos veces", "alta", "Alta", 88],
+  ["Paola Martínez", "Va a todas las operativas y pregunta por Oro", "media", "Media", 66],
+  ["Luis Fernando Torres", "Interesado, pero espera su prima de diciembre", "media", "Media", 58],
+  ["Diana Ríos", "Respondió con interés al último masivo", "media", "Media", 47],
+];
+
+function pantallaBeneficios() {
+  const p = PLANES.pro;
+  return `<div class="apben" id="apBen">
+    <div class="bntop"><button class="aplink" id="apBenVolver">‹ Volver a los planes</button>
+      <button class="bnrep" id="apBenRep">↻ Ver de nuevo</button></div>
+    <header><h3 class="bnh1">Con <em>Pro</em>, la IA te dice a quién escribir y qué decirle</h3>
+      <p class="bnsub">Cada noche lee tus chats de WhatsApp, también los audios, y te deja listo el día siguiente en <b>Mi día</b>, tu guía diaria, que solo tiene Pro. <span class="bnej">Los clientes de este ejemplo son ficticios.</span></p></header>
+
+    <section class="bnsec">
+      <div class="bneti">Resumen de cada cliente</div>
+      <h4>De una conversación larga a qué necesita y qué hacer</h4>
+      <div class="bnflujo">
+        <div class="bnchat">
+          <small>Chat con Andrea · ayer</small>
+          <div class="bnbur" style="animation-delay:.1s">Hola Andrea, ¿cómo te fue en la clase de anoche?</div>
+          <div class="bnbur yo" style="animation-delay:.5s">Me encantó 🙌 pero no sé si me dé el tiempo, trabajo todo el día</div>
+          <div class="bnbur yo bnaudio" style="animation-delay:.9s"><span>▶</span><span class="bnonda" aria-hidden="true">${[6, 12, 9, 14, 7, 11, 5].map(h => `<i style="height:${h}px"></i>`).join("")}</span><span>0:42</span></div>
+          <div class="bnbur yo bntrans" style="animation-delay:1.1s">«…¿cuánto vale la membresía? el viernes me pagan y quisiera arrancar…»</div>
+        </div>
+        <div class="bnflecha">↓ <b>La IA lo resume</b></div>
+        <div class="bnia">
+          <div class="bncli"><b>Andrea Gómez</b><span class="bnchip">VIP · 34 días en Nexus</span></div>
+          <div class="bncampo"><span>Necesita</span><p data-escribe>Ingresos extra sin dejar su trabajo. Le preocupa no tener tiempo para operar.</p></div>
+          <div class="bncampo"><span>Qué hacer</span><p data-escribe>Llámala el jueves después de las 6 p. m., muéstrale la operativa corta y cierra con el pago del viernes.</p></div>
+          <div class="bncampo"><span>Propensión a comprar</span><p>${NIVEL("alta", "Alta")} · <span data-escribe>preguntó el valor y dijo que paga el viernes.</span></p></div>
+        </div>
+      </div>
+      <div class="bndonde">
+        <div class="bnruta"><span class="bnpin">📍 Dónde lo ves:</span><b>Comunidad</b><span>›</span><b>Tabla</b><span>· y en el perfil de cada cliente</span></div>
+        <div class="bnmini">${MINI_TABS("Comunidad")}
+          <div class="bnmbody bnmwrap"><table class="bnmtbl"><thead><tr><th>Cliente</th><th class="hl">Propensión</th><th>Días</th><th class="hl">Necesidad</th><th class="hl">Recomendación de venta</th></tr></thead>
+            <tbody><tr><td><b>Andrea Gómez</b></td><td class="hl">${NIVEL("alta", "Alta")}</td><td>34</td><td class="hl">Ingresos extra sin dejar su trabajo…</td><td class="hl">Llámala el jueves después de las 6 p. m.…</td></tr>
+            <tr><td><b>Paola Martínez</b></td><td class="hl">${NIVEL("media", "Media")}</td><td>81</td><td class="hl">Quiere subir a Oro…</td><td class="hl">Invítala a la presentación de Oro…</td></tr></tbody></table></div>
+        </div>
+        <p class="bnnota">Puedes corregir lo que dice la IA en la misma celda.</p>
+      </div>
+    </section>
+
+    <section class="bnsec">
+      <div class="bneti">Lista de propensos</div>
+      <h4>Tus clientes más propensos a comprar, en orden</h4>
+      <p class="bnnota">Empiezas el día sabiendo a quién cerrar primero.</p>
+      <ol class="bnlista">${PROPENSOS.map(([n, por, k, t, w], i) => `
+        <li style="animation-delay:${(.1 + i * .15).toFixed(2)}s"><span class="bnpos">${i + 1}</span><div><div class="bnnom">${n}</div><div class="bnpor">${por}</div></div>${NIVEL(k, t)}
+          <div class="bnbarra"><i style="--w:${w}%;animation-delay:${(.3 + i * .15).toFixed(2)}s"></i></div></li>`).join("")}</ol>
+      <div class="bndonde">
+        <div class="bnruta"><span class="bnpin">📍 Dónde lo ves:</span><b>Mi día</b><span>›</span><b>Cerrar</b><span>· las 5 primeras, y la lista completa en la Tabla de Comunidad</span></div>
+        <div class="bnmini">${MINI_TABS("Mi día")}
+          <div class="bnmbody"><div class="bnpills"><span>En la mira 3/5</span><span>HighLevel 2/4</span><span>Ventas 1/2</span><span class="on">Cerrar 0/5</span><span>Clase</span></div>
+            <div class="bnhero"><span class="bnav">AG</span><div><b>Andrea Gómez</b> ${NIVEL("alta", "Alta")}<br><span class="bnmut">Qué hacer: llámala el jueves después de las 6 p. m.</span></div>
+              <div class="bnacc"><span class="pri">Abrir chat</span><span>Llamar</span><span>Nivel ▾</span></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bnsec">
+      <div class="bneti">Tu CRM conectado</div>
+      <h4>Tus leads de HighLevel llegan solos</h4>
+      <p class="bnnota">Conectas tu CRM una vez. Cada lead que te asignen aparece de inmediato en Mi día para que lo llames primero, y queda guardado en Leads.</p>
+      <div class="bncrmflujo">
+        <div class="bncrm"><small>HighLevel · contacto asignado a ti</small><b>Jhon Pérez</b><span>+57 318 550 6790</span></div>
+        <div class="bnviaje" aria-hidden="true">➜</div>
+        <div class="bncrm bndest"><small>Mi día · Ahora</small><div class="bnllega" style="animation-delay:.6s"><b>Jhon Pérez</b><span class="bnnuevo">Nuevo</span><br><span class="bnmut">Llegó hace 1 min · llámalo</span></div></div>
+      </div>
+      <div class="bndonde">
+        <div class="bnruta"><span class="bnpin">📍 Dónde lo conectas:</span><b>Mi día</b><span>›</span><b>HighLevel</b><span>›</span><b>Conectar HighLevel</b></div>
+        <div class="bnmini">${MINI_TABS("Mi día")}
+          <div class="bnmbody"><div class="bnpills"><span>En la mira</span><span class="on">HighLevel</span><span>Ventas</span><span>Cerrar</span><span>Clase</span></div>
+            <span class="bnbtnc">Conectar HighLevel</span>
+            <span class="bnmut">Te damos tu enlace privado y los pasos para pegarlo en un workflow de HighLevel.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bnsec">
+      <div class="bneti">Sin tope diario</div>
+      <h4>Escribe a todos los que necesites</h4>
+      <div class="bntopes">
+        <div class="bntp"><small>Esencial</small><b>500</b><span>al día</span></div>
+        <div class="bntp pro"><small>Pro</small><b data-cuenta="45000">45.000</b><span>al mes, sin tope diario</span></div>
+      </div>
+    </section>
+
+    <button class="btn-oro apgrande" id="apBenElegir">Elegir Pro · ${pesos(p.monto)} / mes</button>
+    <p class="apletra">Los resúmenes se actualizan cada noche con tus chats de WhatsApp. No se garantiza que tu WhatsApp nunca sea bloqueado ni restringido: depende del buen uso de la herramienta.</p>
+  </div>`;
+}
+
+// Animación de escritura y conteo. Los timers se guardan para cortarlos al
+// cambiar de paso o cerrar: si no, seguirían escribiendo sobre nodos viejos.
+let benTimers = [];
+const pararBeneficios = () => { benTimers.forEach(clearTimeout); benTimers = []; };
+function animarBeneficios(reiniciar = false) {
+  pararBeneficios();
+  const raiz = $("apBen");
+  if (!raiz || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reiniciar) raiz.querySelectorAll(".bnbur,.bnlista li,.bnbarra i,.bnia,.bnllega").forEach(el => {
+    el.style.animationName = "none"; void el.offsetWidth; el.style.animationName = "";
+  });
+  let t = 1500;
+  raiz.querySelectorAll("[data-escribe]").forEach(el => {
+    const txt = el.dataset.txt ??= el.textContent;
+    el.textContent = "";
+    benTimers.push(setTimeout(() => el.classList.add("bncursor"), t));
+    [...txt].forEach((ch, i) => benTimers.push(setTimeout(() => { el.textContent += ch; }, t + i * 22)));
+    t += txt.length * 22 + 250;
+    benTimers.push(setTimeout(() => el.classList.remove("bncursor"), t));
+  });
+  const cuenta = raiz.querySelector("[data-cuenta]"), fin = +cuenta.dataset.cuenta, ini = performance.now();
+  const paso = now => {
+    if (!cuenta.isConnected) return;
+    const x = Math.min(1, (now - ini) / 1800);
+    cuenta.textContent = Math.round(fin * (1 - Math.pow(1 - x, 3))).toLocaleString("es-CO");
+    if (x < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+
 let ultimaApertura = false;  // porEnvio de la ventana abierta, para repintarla igual
 
 // `desde`: «planes» para saltar la explicación (p. ej. desde el tope de masivo).
@@ -300,6 +436,7 @@ async function pintarVentana() {
   const activo = espera && (state.plan === aviso.plan || state.plan === "pro");
   $("aporteBody").innerHTML = espera ? pantallaEspera(aviso, porEnvio, activo)
     : paso === "planes" ? pantallaPlanes(ctx)
+    : paso === "beneficios" ? pantallaBeneficios()
     : paso === "medio" ? pantallaMedio()
     : paso === "transfer" ? pantallaTransfer()
     : pantallaInicio(ctx);
@@ -311,6 +448,11 @@ async function pintarVentana() {
   on("apIrPlanes", () => irA("planes"));
   document.querySelectorAll(".apelegir").forEach(b => b.onclick = () => { planElegido = b.dataset.plan; irA("medio"); });
   on("apCambiarPlan", () => irA("planes"));
+  on("apBeneficios", () => irA("beneficios"));
+  on("apBenVolver", () => irA("planes"));
+  on("apBenRep", () => animarBeneficios(true));
+  on("apBenElegir", () => { planElegido = "pro"; irA("medio"); });
+  if (!espera && paso === "beneficios") animarBeneficios(); else pararBeneficios();
   on("apTransfer", () => irA("transfer"));
   on("apTarjeta", () => window.open(PAGO.linkTarjeta, "_blank", "noopener"));
   on("apAvisar", avisarAporte);
@@ -320,7 +462,7 @@ async function pintarVentana() {
   });
 }
 
-$("aporteOk").onclick = () => $("aporteOverlay").classList.remove("open");
+$("aporteOk").onclick = () => { pararBeneficios(); $("aporteOverlay").classList.remove("open"); };
 $("btnAporte").onclick = () => abrirAporte(false);
 
 // Al entrar: una vez al día por navegador, y solo si no hay otra ventana

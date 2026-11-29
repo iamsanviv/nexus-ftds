@@ -122,6 +122,13 @@ Deno.serve(async req => {
   const { data: tok } = await sb.from("crm_tokens").select("owner_id").eq("token", token).maybeSingle();
   if (!tok) return json(401, { error: "token inválido" });
 
+  // Conectar el CRM es del plan Pro (decisión de Sanviv, 29/11/2026): sin Pro
+  // vigente la entrada queda pausada y el lead NO se guarda. Se responde 200
+  // para que el workflow de HighLevel no reintente ni marque error.
+  // `plan_vigente` incluye el aviso de pago pendiente (sql 83) y da 'admin' al admin.
+  const { data: plan } = await sb.rpc("plan_vigente", { p_owner: tok.owner_id });
+  if (plan !== "pro" && plan !== "admin") return json(200, { ok: false, pausado: "sin plan Pro" });
+
   let b: any;
   try { b = await req.json(); } catch { return json(400, { error: "cuerpo no es JSON" }); }
   const c = b?.contact || b?.customData || {};
