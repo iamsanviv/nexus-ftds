@@ -17,7 +17,7 @@ export const PLANES = {
   esencial: { nombre: "Esencial", monto: 39000,
     incluye: ["Seguimientos automáticos de actividades", "Pregunta antes del link con IA, incluida la transcripción de audios",
       "Masivo y seguimiento a leads: hasta 500 mensajes al mes", "Escribirle a alguien desde el repaso"] },
-  pro: { nombre: "Pro", monto: 62000,
+  pro: { nombre: "Pro", monto: 59000,
     incluye: ["Todo lo de Esencial", "Masivo sin tope mensual", "Resumen con IA de cada cliente: qué necesita y qué hacer",
       "Los clientes más propensos a comprar"] },
 };
@@ -25,7 +25,9 @@ export const PLANES = {
 // Datos para pagar. Vacíos = la ventana dice que se compartirán pronto.
 export const PAGO = {
   llave: "3122203384", // llave Bre-B / número Nequi (son la misma) que recibe transferencias
-  linkTarjeta: "",    // enlace de suscripción de Mercado Pago
+  linkTarjeta: "",    // enlace de suscripción de Mercado Pago; vacío = «Tarjeta» en gris
+  // QR de Bre-B/Nequi con el monto ya puesto, uno por plan; vacío = solo la llave.
+  qr: { esencial: "/img/qr-aporte-esencial.jpg", pro: "/img/qr-aporte-pro.jpg" },
 };
 
 const pesos = n => "$" + Number(n).toLocaleString("es-CO");
@@ -94,8 +96,14 @@ export function avisarCupo(r) {
   ventanaTope({ ...r.info, usados: r.despues, esAviso: true });
 }
 
+function botonEntendido() {
+  $("aporteOk").textContent = "Entendido";
+  $("aporteOk").classList.remove("apcerrar");
+}
+
 function ventanaTope({ usados, tope, dia, n, quedan, esAviso }) {
   const vuelve = mesSiguiente(dia);
+  botonEntendido();
   $("aporteBody").innerHTML = esAviso
     ? `<p class="apaviso">Llevas ${usados} de ${tope} mensajes de masivo este mes.</p>
        <p>Tu plan <b>Esencial</b> incluye ${tope} al mes. Al llegar a ${tope}, el masivo y el seguimiento a leads se detienen
@@ -107,7 +115,7 @@ function ventanaTope({ usados, tope, dia, n, quedan, esAviso }) {
          a <b>Pro</b> para enviar sin tope. Los seguimientos de actividades no tienen tope.</p>`;
   $("aporteBody").insertAdjacentHTML("beforeend",
     `<div class="apavisar"><button class="btn-oro" id="apVerPlanes">Ver los planes</button></div>`);
-  $("apVerPlanes").onclick = () => abrirAporte(false);
+  $("apVerPlanes").onclick = () => abrirAporte(false, "planes");
   $("aporteOverlay").classList.add("open");
 }
 
@@ -139,42 +147,116 @@ async function miUltimoAviso() {
 const fechaHora = iso => new Date(iso).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const fechaDia = d => new Date(d + "T12:00:00").toLocaleDateString("es-CO", { day: "numeric", month: "long" });
 
-function comoPagar(aviso) {
-  const filas = [];
-  if (PAGO.llave) filas.push(`<li><b>Transferencia</b> (Bre-B o Nequi) a la llave <b class="apcopiar">${esc(PAGO.llave)}</b></li>`);
-  if (PAGO.linkTarjeta) filas.push(`<li><b>Tarjeta</b>: <a href="${esc(PAGO.linkTarjeta)}" target="_blank" rel="noopener">pagar con Mercado Pago</a></li>`);
-  if (!filas.length) return `<p class="msgshelp">Muy pronto compartiremos aquí cómo hacer tu aporte.</p>`;
-  const lista = `<ul class="apmedios">${filas.join("")}</ul>`;
-  if (state.me?.role === "admin") return lista;
-  // Sin comprobante (Sanviv, 29/11/2026): el agente avisa, a Sanviv le llega
-  // WhatsApp y notificación, revisa su cuenta y aprueba o rechaza.
-  const enRevision = aviso?.estado === "pendiente";
-  const rechazado = aviso?.estado === "rechazado";
-  const elegido = enRevision ? aviso.plan : "esencial";
-  return `${lista}
-    <div class="apavisar">
-      ${enRevision
-        ? `<p class="msgshelp">Avisaste tu aporte <b>${esc(PLANES[aviso.plan].nombre)}</b> (${esc(fechaHora(aviso.creado_en))}).
-             Te avisaremos aquí en cuanto se revise.</p>`
-        : `${rechazado ? `<p class="apaviso aprech">Tu último aviso (${esc(fechaHora(aviso.creado_en))}) no se pudo confirmar. Revisa que la transferencia haya salido y vuelve a avisar.</p>` : ""}
-           <p class="msgshelp">Cuando hayas transferido, elige tu aporte y toca <b>Ya hice mi aporte</b>. Lo revisamos y activamos tus envíos.</p>`}
-      <div class="admtipo">${Object.entries(PLANES).map(([k, p]) =>
-        `<label><input type="radio" name="apAvisoPlan" value="${k}"${k === elegido ? " checked" : ""}${enRevision ? " disabled" : ""}> ${p.nombre}</label>`).join("")}</div>
-      ${enRevision
-        ? `<button class="btn-oro apespera" id="apAvisar" disabled>⏳ En espera de revisión</button>`
-        : `<button class="btn-oro" id="apAvisar">Ya hice mi aporte</button>`}
+/* ---------- Ventana por pasos (pedido de Sanviv, 29/11/2026) ----------
+   inicio → planes → medio de pago → transferencia (con «Ya hice mi aporte»).
+   Con un aviso pendiente se salta todo y se muestra «en proceso de aprobación»:
+   no tiene sentido volver a elegir plan mientras el admin revisa. */
+
+let paso = "inicio";
+let planElegido = "esencial";
+
+const ICONO_OK = `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8.1 14.3 3.8 10l1.4-1.4 2.9 2.9 6.7-6.7 1.4 1.4z"/></svg>`;
+
+function pasos(actual) {
+  const P = [["planes", "Plan"], ["medio", "Medio de pago"], ["transfer", "Aportar"]];
+  const i = P.findIndex(([k]) => k === actual);
+  return `<ol class="appasos">${P.map(([k, l], j) =>
+    `<li class="${j < i ? "hecho" : j === i ? "actual" : ""}"><span>${j + 1}</span>${l}</li>`).join("")}</ol>`;
+}
+
+function pantallaInicio({ porEnvio, ult, vencido, aviso }) {
+  const vigente = ult && !vencido;
+  return `
+    ${aviso?.estado === "rechazado" ? `<p class="apaviso aprech">Tu último aviso (${esc(fechaHora(aviso.creado_en))}) no se pudo confirmar. Revisa que la transferencia haya salido y vuelve a avisar.</p>` : ""}
+    ${porEnvio ? `<p class="apaviso">Para programar envíos automáticos necesitas un aporte vigente${vencido ? ` (el tuyo venció el ${esc(fechaDia(ult.hasta))})` : ""}.</p>` : ""}
+    ${vigente ? `<p class="apaviso apok">Tu aporte actual: <b>${esc(PLANES[ult.plan].nombre)}</b>, vigente hasta el <b>${esc(fechaDia(ult.hasta))}</b>.</p>` : ""}
+    <div class="apintro">
+      <p>Entrar y consultar el panel <b>sigue siendo gratis</b>.</p>
+      <p>Mantener los servidores, el WhatsApp y la IA tiene un costo cada mes. Para no apagar el sistema,
+        los <b>seguimientos automáticos y los envíos de mensajes</b> ahora funcionan con un <b>aporte simbólico mensual</b>.</p>
+    </div>
+    <div class="apsig"><button class="btn-oro apgrande" id="apIrPlanes">Ver los planes</button></div>`;
+}
+
+function pantallaPlanes({ ult, vencido }) {
+  const actual = ult && !vencido ? ult.plan : null;
+  return `${pasos("planes")}
+    <div class="applanes">${Object.entries(PLANES).map(([k, p]) => `
+      <div class="applan${k === "pro" ? " apdest" : ""}">
+        ${k === actual ? `<span class="apsello apsactual">Tu plan actual</span>` : k === "pro" ? `<span class="apsello">Más completo</span>` : ""}
+        <div class="apnom">${p.nombre}</div>
+        <div class="apprecio">${pesos(p.monto)}<small> / mes</small></div>
+        <ul class="apinc">${p.incluye.map(i => `<li>${ICONO_OK}<span>${esc(i)}</span></li>`).join("")}</ul>
+        <button class="${k === "pro" ? "btn-oro" : "btn-oro apsec"} apelegir" data-plan="${k}">Elegir ${p.nombre}</button>
+      </div>`).join("")}</div>
+    <p class="msgshelp apcentro">Mismo valor por transferencia o tarjeta. Sin permanencia: aportas mes a mes.</p>`;
+}
+
+function resumenPlan() {
+  const p = PLANES[planElegido];
+  return `<div class="apresumen"><span>Plan <b>${p.nombre}</b> · ${pesos(p.monto)} / mes</span>
+    <button class="aplink" id="apCambiarPlan">Cambiar</button></div>`;
+}
+
+function pantallaMedio() {
+  const tarjeta = !!PAGO.linkTarjeta;
+  return `${pasos("medio")}${resumenPlan()}
+    <div class="apmedio">
+      <button class="apopc" id="apTransfer">
+        <span class="apico">🏦</span>
+        <span class="aptxt"><b>Transferencia</b><small>Bre-B o Nequi, desde cualquier banco</small></span>
+        <span class="apflecha">›</span>
+      </button>
+      <button class="apopc" id="apTarjeta"${tarjeta ? "" : " disabled"}>
+        <span class="apico">💳</span>
+        <span class="aptxt"><b>Tarjeta débito o crédito</b><small>${tarjeta ? "Pago seguro con Mercado Pago" : "Próximamente"}</small></span>
+        ${tarjeta ? `<span class="apflecha">›</span>` : `<span class="apchip">Pronto</span>`}
+      </button>
+    </div>`;
+}
+
+function pantallaTransfer() {
+  const p = PLANES[planElegido];
+  const admin = state.me?.role === "admin";
+  const qr = PAGO.qr?.[planElegido];
+  return `${pasos("transfer")}${resumenPlan()}
+    <div class="aptransfer">
+      <div class="apmontogr"><small>Transfiere</small>${pesos(p.monto)}</div>
+      ${qr ? `<img class="apqr" src="${esc(qr)}" alt="Código QR para transferir ${pesos(p.monto)}">
+        <p class="msgshelp apcentro">Escanéalo desde Nequi o la app de tu banco, o usa la llave:</p>` : ""}
+      <div class="apllave"><div><small>Llave Bre-B / Nequi</small><b class="apcopiar">${esc(PAGO.llave)}</b></div>
+        <button class="aplink" id="apCopiar">Copiar</button></div>
+      <ol class="apinstr">
+        <li>Abre Nequi o la app de tu banco y elige pagar con llave${qr ? " o con QR" : ""}.</li>
+        <li>Envía exactamente <b>${pesos(p.monto)}</b>.</li>
+        <li>Vuelve aquí y toca <b>Ya hice mi aporte</b>.</li>
+      </ol>
+      ${admin ? "" : `<button class="btn-oro apgrande" id="apAvisar">Ya hice mi aporte</button>
+        <p class="msgshelp apcentro">Lo revisamos y activamos tus envíos. Te avisamos con una notificación.</p>`}
+    </div>`;
+}
+
+function pantallaEspera(aviso, porEnvio) {
+  const p = PLANES[aviso.plan];
+  return `
+    ${porEnvio ? `<p class="apaviso">Aún no puedes programar envíos: tu aporte está en proceso de aprobación.</p>` : ""}
+    <div class="apespera-box">
+      <div class="apreloj">⏳</div>
+      <div class="apnom">Aporte en proceso de aprobación</div>
+      <p>Avisaste tu aporte <b>${esc(p.nombre)}</b> de <b>${pesos(p.monto)}</b> (${esc(fechaHora(aviso.creado_en))}).</p>
+      <p class="msgshelp">Apenas se apruebe, tus envíos se activan solos, sin recargar, y te llega una notificación.</p>
+      <button class="btn-oro apespera apgrande" disabled>En espera de revisión</button>
     </div>`;
 }
 
 async function avisarAporte() {
   const btn = $("apAvisar");
-  const plan = document.querySelector('input[name="apAvisoPlan"]:checked')?.value || "esencial";
-  const p = PLANES[plan];
+  const p = PLANES[planElegido];
   // Que no sea un clic al pasar: el aviso no se puede deshacer.
   if (!confirm(`¿Confirmas que ya hiciste tu aporte ${p.nombre} de ${pesos(p.monto)}?\n\n`
     + "Se enviará una notificación al administrador para que lo revise. No podrás deshacer este aviso.")) return;
   btn.disabled = true; btn.textContent = "Avisando…";
-  const { data, error } = await SB.rpc("avisar_aporte", { p_plan: plan });
+  const { data, error } = await SB.rpc("avisar_aporte", { p_plan: planElegido });
   if (error) { btn.disabled = false; btn.textContent = "Ya hice mi aporte"; toast("⚠ " + error.message); return; }
   toast(data === "en_revision" ? "Ya tienes un aviso en revisión" : "✓ Aviso enviado. Te avisaremos cuando se revise");
   pintarVentana();
@@ -182,33 +264,43 @@ async function avisarAporte() {
 
 let ultimaApertura = false;  // porEnvio de la ventana abierta, para repintarla igual
 
-export async function abrirAporte(porEnvio = false) {
+// `desde`: «planes» para saltar la explicación (p. ej. desde el tope de masivo).
+export async function abrirAporte(porEnvio = false, desde = "inicio") {
   ultimaApertura = porEnvio;
+  paso = desde;
   await pintarVentana();
   $("aporteOverlay").classList.add("open");
 }
+
+const irA = p => { paso = p; pintarVentana(); $("aporteOverlay").querySelector(".modal").scrollTop = 0; };
 
 async function pintarVentana() {
   const porEnvio = ultimaApertura;
   const agente = state.me && state.me.role !== "admin";
   const [ult, aviso] = agente ? await Promise.all([miUltimoAporte(), miUltimoAviso()]) : [null, null];
   const vencido = ult && ult.hasta < hoyBogota();
-  const intro = porEnvio
-    ? `<p class="apaviso">Para programar envíos automáticos necesitas un aporte vigente${vencido ? ` (el tuyo venció el ${esc(ult.hasta)})` : ""}.</p>`
-    : "";
-  $("aporteBody").innerHTML = `${intro}
-    <p>Entrar y consultar el panel <b>sigue siendo gratis</b>. Mantener los servidores, el WhatsApp
-      y la IA tiene un costo cada mes, y para no apagar el sistema los envíos automáticos ahora
-      funcionan con un <b>aporte simbólico</b>. Si quieres seguir usándolos, elige el que te sirva:</p>
-    <div class="applanes">${Object.values(PLANES).map(p => `
-      <div class="applan">
-        <div class="applantop"><b>${p.nombre}</b><span class="apmonto">${pesos(p.monto)}<small> / mes</small></span></div>
-        <ul>${p.incluye.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
-      </div>`).join("")}</div>
-    <div class="pstitle">Cómo aportar</div>
-    ${comoPagar(aviso)}
-    <p class="msgshelp">Gracias por ayudar a que el sistema siga funcionando.</p>`;
-  if ($("apAvisar") && !$("apAvisar").disabled) $("apAvisar").onclick = avisarAporte;
+  const ctx = { porEnvio, ult, vencido, aviso };
+  const espera = aviso?.estado === "pendiente";
+  $("aporteBody").innerHTML = espera ? pantallaEspera(aviso, porEnvio)
+    : paso === "planes" ? pantallaPlanes(ctx)
+    : paso === "medio" ? pantallaMedio()
+    : paso === "transfer" ? pantallaTransfer()
+    : pantallaInicio(ctx);
+  // En los pasos el botón principal es el del paso; «Cerrar» queda discreto.
+  const enPasos = !espera;
+  $("aporteOk").textContent = espera ? "Entendido" : paso === "inicio" ? "Ahora no" : "Cerrar";
+  $("aporteOk").classList.toggle("apcerrar", enPasos);
+  const on = (id, f) => { const b = $(id); if (b && !b.disabled) b.onclick = f; };
+  on("apIrPlanes", () => irA("planes"));
+  document.querySelectorAll(".apelegir").forEach(b => b.onclick = () => { planElegido = b.dataset.plan; irA("medio"); });
+  on("apCambiarPlan", () => irA("planes"));
+  on("apTransfer", () => irA("transfer"));
+  on("apTarjeta", () => window.open(PAGO.linkTarjeta, "_blank", "noopener"));
+  on("apAvisar", avisarAporte);
+  on("apCopiar", async () => {
+    try { await navigator.clipboard.writeText(PAGO.llave); toast("✓ Llave copiada"); }
+    catch { toast("Mantén presionada la llave para copiarla"); }
+  });
 }
 
 $("aporteOk").onclick = () => $("aporteOverlay").classList.remove("open");
@@ -245,6 +337,7 @@ async function mostrarResultado(aviso) {
     const { data } = await SB.from("aportes").select("hasta").eq("id", aviso.aporte_id).maybeSingle();
     hasta = data?.hasta || null;
   }
+  botonEntendido();
   $("aporteBody").innerHTML = aviso.estado === "aprobado"
     ? `<p class="apaviso apok">✅ Tu aporte ${esc(p.nombre)} fue aprobado.</p>
        <p>Ya puedes programar seguimientos y mensajes${hasta ? ` hasta el <b>${esc(fechaDia(hasta))}</b>` : ""}. ¡Gracias por ayudar a que el sistema siga funcionando!</p>`
