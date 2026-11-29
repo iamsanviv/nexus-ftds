@@ -15,11 +15,14 @@ import { state, $, esc, toast } from "./state.js";
 // comisión de la tarjeta, 29/11/2026).
 export const PLANES = {
   esencial: { nombre: "Esencial", monto: 39000,
-    incluye: ["Seguimientos automáticos de actividades", "Pregunta antes del link con IA, incluida la transcripción de audios",
-      "Masivo y seguimiento a leads: hasta 500 mensajes al mes", "Escribirle a alguien desde el repaso"] },
+    incluye: ["Seguimientos automáticos de actividades, también con notas de voz",
+      "La IA confirma si la persona va a asistir antes de enviarle el link (entiende también sus audios)",
+      "Mensajes masivos y seguimiento a leads: hasta 500 mensajes al mes",
+      "Seguimiento a asistentes de actividades recientes"] },
   pro: { nombre: "Pro", monto: 59000,
-    incluye: ["Todo lo de Esencial", "Masivo sin tope mensual", "Resumen con IA de cada cliente: qué necesita y qué hacer",
-      "Los clientes más propensos a comprar"] },
+    incluye: ["Todo lo de Esencial", "Envío de mensajes automáticos sin restricciones ni topes",
+      "Resumen con IA de cada cliente: qué necesita y qué hacer",
+      "Lista de los clientes más propensos a comprar, con IA"] },
 };
 
 // Datos para pagar. Vacíos = la ventana dice que se compartirán pronto.
