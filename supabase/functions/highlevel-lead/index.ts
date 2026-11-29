@@ -126,7 +126,10 @@ Deno.serve(async req => {
   // vigente la entrada queda pausada y el lead NO se guarda. Se responde 200
   // para que el workflow de HighLevel no reintente ni marque error.
   // `plan_vigente` incluye el aviso de pago pendiente (sql 83) y da 'admin' al admin.
-  const { data: plan } = await sb.rpc("plan_vigente", { p_owner: tok.owner_id });
+  // Si la consulta falla se responde 500 (no «pausado»): un error pasajero no
+  // debe tirar el lead de alguien que sí es Pro.
+  const { data: plan, error: ePlan } = await sb.rpc("plan_vigente", { p_owner: tok.owner_id });
+  if (ePlan) return json(500, { error: "no se pudo revisar el plan" });
   if (plan !== "pro" && plan !== "admin") return json(200, { ok: false, pausado: "sin plan Pro" });
 
   let b: any;
