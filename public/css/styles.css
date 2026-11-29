@@ -2926,3 +2926,4 @@ td.ctnum.cero{color:var(--dim);font-weight:500}
 .applan ul,.apmedios{padding-left:18px;font-size:.86rem;line-height:1.5;color:var(--text)}
 .apmedios{margin-bottom:8px}
 .apcopiar{user-select:all;overflow-wrap:anywhere}
+.apavisar{border-top:1px solid var(--border);padding-top:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}

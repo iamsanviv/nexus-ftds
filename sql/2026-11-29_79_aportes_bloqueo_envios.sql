@@ -104,3 +104,69 @@ create trigger seguimientos_exige_aporte before insert on public.seguimientos
 
 create trigger campanas_exige_aporte before insert on public.campanas
   for each row execute function public.exigir_aporte();
+
+-- «Ya hice mi aporte»: el agente avisa y a Sanviv le llega un WhatsApp desde
+-- el canal del admin a su número personal (pedido de Sanviv, 29/11/2026: sin
+-- comprobante, él revisa la cuenta y registra el aporte a mano).
+--
+-- El aviso queda en `aporte_avisos` para que Administración › Aportes muestre
+-- quién dice haber pagado. Un aviso por cuenta cada 6 h: tocar el botón varias
+-- veces no debe llenarle el WhatsApp.
+create table if not exists public.aporte_avisos (
+  id bigint generated always as identity primary key,
+  owner_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  plan text not null check (plan in ('esencial', 'pro')),
+  creado_en timestamptz not null default now()
+);
+
+create index if not exists aporte_avisos_owner on public.aporte_avisos (owner_id, creado_en desc);
+
+alter table public.aporte_avisos enable row level security;
+
+create policy aporte_avisos_sel on public.aporte_avisos for select
+  using (owner_id = auth.uid() or public.es_admin());
+
+-- Sin políticas de escritura: solo entra por avisar_aporte().
+revoke all on public.aporte_avisos from anon, authenticated;
+grant select on public.aporte_avisos to authenticated;
+
+create or replace function public.avisar_aporte(p_plan text)
+returns text
+language plpgsql security definer
+set search_path to 'public'
+as $$
+declare
+  v_admin uuid;
+  v_nombre text;
+  v_monto text;
+begin
+  if auth.uid() is null or not public.aprobado() then
+    raise exception 'Cuenta no aprobada' using errcode = '42501';
+  end if;
+  if p_plan not in ('esencial', 'pro') then
+    raise exception 'Plan desconocido' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.aporte_avisos
+             where owner_id = auth.uid() and creado_en > now() - interval '6 hours') then
+    return 'ya_avisado';
+  end if;
+
+  insert into public.aporte_avisos (owner_id, plan) values (auth.uid(), p_plan);
+
+  select id into v_admin from public.profiles where role = 'admin' order by created_at limit 1;
+  select coalesce(nullif(trim(full_name), ''), email) into v_nombre from public.profiles where id = auth.uid();
+  v_monto := case p_plan when 'pro' then 'Pro ($62.000)' else 'Esencial ($39.000)' end;
+
+  -- Sale por el canal del admin (exento del aporte) hacia el número que
+  -- recibe las transferencias.
+  insert into public.mensajes_programados (owner_id, tipo, telefono, texto, enviar_en, estado)
+  values (v_admin, 'masivo', '+573122203384',
+          '🤝 Aporte enviado: ' || v_nombre || ' dice que ya hizo su aporte ' || v_monto
+          || '. Revisa tu Nequi/Bre-B y regístralo en Administración › Aportes.',
+          now(), 'pendiente');
+  return 'avisado';
+end;
+$$;
+
+revoke all on function public.avisar_aporte(text) from public, anon;
+grant execute on function public.avisar_aporte(text) to authenticated;

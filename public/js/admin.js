@@ -392,12 +392,13 @@ const pesos = n => "$" + Number(n).toLocaleString("es-CO");
 
 async function pintarAportes() {
   const body = $("admBody");
-  const [eq, ap] = await Promise.all([
+  const [eq, ap, av] = await Promise.all([
     SB.rpc("admin_resumen_equipo"),
     SB.from("aportes").select("*").is("anulado_en", null).order("hasta", { ascending: false }),
+    SB.from("aporte_avisos").select("owner_id, plan, creado_en").order("creado_en", { ascending: false }).limit(200),
   ]);
   if (state.vista !== "admin" || seccion !== "aportes") return;
-  const err = eq.error || ap.error;
+  const err = eq.error || ap.error || av.error;
   if (err) { body.innerHTML = `<div class="naplica">⚠ ${esc(err.message)}</div>`; return; }
   const hoy = hoyBog();
   const cuentas = (eq.data || []).filter(f => !f.baja_en)
@@ -412,6 +413,13 @@ async function pintarAportes() {
     return ["gris", "Sin aporte", null];
   };
   const conAporte = cuentas.filter(f => estado(f)[0] === "ok").length;
+  // «Ya hice mi aporte» posterior al último aporte registrado = falta revisarlo.
+  const aviso = {};
+  (av.data || []).forEach(a => { if (!aviso[a.owner_id]) aviso[a.owner_id] = a; });
+  const porRevisar = f => {
+    const a = aviso[f.id], u = ultimo[f.id];
+    return a && (!u || new Date(a.creado_en) > new Date(u.creado_en)) ? a : null;
+  };
 
   body.innerHTML = `
     <div class="admgrupo">
@@ -438,6 +446,7 @@ async function pintarAportes() {
       const [cls, txt, a] = estado(f);
       return `<div class="admag">
         <span class="admagnom">${esc(f.nombre || "(sin nombre)")}${f.rol === "director" ? ` <span class="agrol">director</span>` : ""}</span>
+        ${porRevisar(f) ? `<span class="agchip ojo">Avisó: ${esc(PLANES[porRevisar(f).plan].nombre)} · ${esc(fechaTxt(porRevisar(f).creado_en))}</span>` : ""}
         <span class="agchip ${cls}">${esc(txt)}</span>
         ${a && cls !== "mal" ? `<button class="pmark off mini" data-anular="${a.id}">Anular</button>` : ""}
       </div>`;

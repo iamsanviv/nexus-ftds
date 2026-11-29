@@ -9,7 +9,7 @@
 // sistema siga encendido. Por eso la ventana no habla de «comprar» ni de
 // «suscripción».
 import { SB } from "./supabase.js";
-import { state, $, esc } from "./state.js";
+import { state, $, esc, toast } from "./state.js";
 
 // Precios en pesos, iguales por tarjeta o por transferencia (Sanviv asume la
 // comisión de la tarjeta, 29/11/2026).
@@ -24,7 +24,6 @@ export const PLANES = {
 export const PAGO = {
   llave: "3122203384", // llave Bre-B / número Nequi (son la misma) que recibe transferencias
   linkTarjeta: "",    // enlace de suscripción de Mercado Pago
-  whatsapp: "",       // número al que se manda el comprobante (solo dígitos, con indicativo)
 };
 
 const pesos = n => "$" + Number(n).toLocaleString("es-CO");
@@ -67,10 +66,29 @@ function comoPagar() {
   if (PAGO.llave) filas.push(`<li><b>Transferencia</b> (Bre-B o Nequi) a la llave <b class="apcopiar">${esc(PAGO.llave)}</b></li>`);
   if (PAGO.linkTarjeta) filas.push(`<li><b>Tarjeta</b>: <a href="${esc(PAGO.linkTarjeta)}" target="_blank" rel="noopener">pagar con Mercado Pago</a></li>`);
   if (!filas.length) return `<p class="msgshelp">Muy pronto compartiremos aquí cómo hacer tu aporte.</p>`;
-  const wa = PAGO.whatsapp
-    ? `Envía el comprobante por <a href="https://wa.me/${esc(PAGO.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a> y activamos tus envíos.`
-    : "Envía el comprobante y activamos tus envíos.";
-  return `<ul class="apmedios">${filas.join("")}</ul><p class="msgshelp">${wa}</p>`;
+  // Sin comprobante (Sanviv, 29/11/2026): el agente avisa con el botón, a
+  // Sanviv le llega un WhatsApp, revisa su cuenta y registra el aporte.
+  const admin = state.me?.role === "admin";
+  return `<ul class="apmedios">${filas.join("")}</ul>
+    ${admin ? "" : `<div class="apavisar">
+      <p class="msgshelp">Cuando hayas transferido, elige tu aporte y toca <b>Ya hice mi aporte</b>. Lo revisamos y activamos tus envíos.</p>
+      <div class="admtipo">${Object.entries(PLANES).map(([k, p], i) =>
+        `<label><input type="radio" name="apAvisoPlan" value="${k}"${i ? "" : " checked"}> ${p.nombre}</label>`).join("")}</div>
+      <button class="btn-oro" id="apAvisar">Ya hice mi aporte</button>
+    </div>`}`;
+}
+
+async function avisarAporte() {
+  const btn = $("apAvisar");
+  const plan = document.querySelector('input[name="apAvisoPlan"]:checked')?.value || "esencial";
+  btn.disabled = true; btn.textContent = "Avisando…";
+  const { data, error } = await SB.rpc("avisar_aporte", { p_plan: plan });
+  if (error) { btn.disabled = false; btn.textContent = "Ya hice mi aporte"; toast("⚠ " + error.message); return; }
+  // Un aviso cada 6 h: tocar varias veces no le llena el WhatsApp a quien revisa.
+  btn.textContent = data === "ya_avisado" ? "✓ Ya nos habías avisado" : "✓ Aviso enviado";
+  toast(data === "ya_avisado"
+    ? "Ya recibimos tu aviso: en cuanto se revise se activan tus envíos"
+    : "✓ Gracias. En cuanto se revise tu aporte se activan tus envíos");
 }
 
 export async function abrirAporte(porEnvio = false) {
@@ -91,6 +109,7 @@ export async function abrirAporte(porEnvio = false) {
     <div class="pstitle">Cómo aportar</div>
     ${comoPagar()}
     <p class="msgshelp">Gracias por ayudar a que el sistema siga funcionando.</p>`;
+  if ($("apAvisar")) $("apAvisar").onclick = avisarAporte;
   $("aporteOverlay").classList.add("open");
 }
 
