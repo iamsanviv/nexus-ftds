@@ -18,7 +18,13 @@ Planes (en pesos, mismo precio por tarjeta o transferencia; Sanviv asume la comi
 - `public/js/aporte.js`: ventana «Ayúdanos a mantener el sistema», `exigirAporte()` al inicio de cada flujo de envío y `esSinAporte()` para el error de la base. Al entrar se muestra una vez al día por navegador, después del repaso y del aviso del equipo.
 - Administración › Aportes (`admin.js`): registrar aporte (cuenta, plan, medio, 1/3/6 meses, desde) y anular.
 - `PAGO` en `aporte.js`: llave Bre-B/Nequi (3122203384) y enlace de Mercado Pago (vacío = no se muestra).
-- **Sin comprobante** (decisión de Sanviv): el agente toca «Ya hice mi aporte» → RPC `avisar_aporte(plan)` guarda la fila en `aporte_avisos` y encola un WhatsApp desde el canal del admin al +573122203384. Espera creciente entre avisos de una cuenta (1 min, 5 min, 30 min, 2 h, contando las últimas 24 h); la RPC responde `espera:<segundos>`. Administración › Aportes muestra «Avisó» cuando el aviso es posterior al último aporte registrado. Sanviv revisa su Nequi y registra el aporte a mano.
+- **Sin comprobante, con revisión del admin** (Sanviv, 29/11/2026; `sql/2026-11-29_80_aportes_revision_admin.sql`, reemplaza la espera creciente del 79):
+  1. El agente elige plan, toca «Ya hice mi aporte» y confirma un `confirm()` (no se puede deshacer).
+  2. `avisar_aporte(plan)` crea la fila en `aporte_avisos` con `estado = 'pendiente'`, encola el WhatsApp desde el canal del admin al +573122203384 y un push tipo `aporte` al admin. Un solo pendiente por cuenta (índice único parcial); otro intento responde `en_revision` y el panel muestra el botón gris «⏳ En espera de revisión».
+  3. Administración › Aportes lista «Por revisar» con Aprobar (1/3/6 meses) y Rechazar → `revisar_aporte(aviso, aprobar, meses)` (solo admin). Aprobar inserta en `aportes` (medio transferencia; desde hoy o el día siguiente al vencimiento del vigente).
+  4. Al agente le llega push `aporte` con el resultado y, con el panel abierto, la ventana del resultado al instante por **Realtime** (`aporte_avisos` y `aportes` están en la publicación `supabase_realtime`; RLS filtra). Si no la vio, sale al entrar (`visto_en`, marcado por `aporte_aviso_visto`). El caché de `aporteVigente()` se limpia con cualquier cambio en sus `aportes`, así se habilitan los envíos sin recargar.
+  5. El admin ve un toast al llegar un aviso (Realtime) y, al entrar, cuántos hay por revisar.
+- El tipo `aporte` de notificación no se puede apagar (no está en `notif_apagadas`). Push solo llega a quien lo activó en ese dispositivo; por eso también la ventana en la app.
 
 ## Por qué en la base
 

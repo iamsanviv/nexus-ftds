@@ -2927,3 +2927,11 @@ td.ctnum.cero{color:var(--dim);font-weight:500}
 .apmedios{margin-bottom:8px}
 .apcopiar{user-select:all;overflow-wrap:anywhere}
 .apavisar{border-top:1px solid var(--border);padding-top:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.apaviso.apok{background:rgba(78,203,141,.14);border-color:var(--ok)}
+.apaviso.aprech{background:rgba(242,85,90,.1);border-color:var(--bad);font-weight:500}
+.btn-oro.apespera:disabled{opacity:1;background:var(--border);color:var(--muted);border-color:var(--border)}
+.aprevisar .admag{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.aprevisar .admagnom{flex:1 1 180px}
+.aprevisar .admuted{font-size:.78rem}
+.aprevisar .apacc{display:flex;gap:6px;align-items:center;margin-left:auto}
+.apmeses{width:auto;padding:4px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.82rem}
