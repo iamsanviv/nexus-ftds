@@ -2955,7 +2955,7 @@ td.ctnum.cero{color:var(--dim);font-weight:500}
 .aptransfer{display:flex;flex-direction:column;align-items:stretch;gap:12px}
 .apmontogr{text-align:center;font-family:'Archivo',sans-serif;font-weight:800;font-size:2rem;color:var(--text)}
 .apmontogr small{display:block;font-size:.74rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.apqr{display:block;margin:0 auto;width:200px;max-width:70%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:10px}
+.apqr{display:block;margin:0 auto;width:240px;max-width:75%;height:auto;background:#fff;border-radius:12px;padding:8px}
 .apllave{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed var(--gold);border-radius:12px;padding:10px 14px}
 .apllave small{display:block;font-size:.72rem;color:var(--muted)}
 .apllave b{font-family:'Archivo',sans-serif;font-size:1.25rem;letter-spacing:.04em}

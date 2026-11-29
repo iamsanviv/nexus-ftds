@@ -26,7 +26,8 @@ export const PLANES = {
 export const PAGO = {
   llave: "3122203384", // llave Bre-B / número Nequi (son la misma) que recibe transferencias
   linkTarjeta: "",    // enlace de suscripción de Mercado Pago; vacío = «Tarjeta» en gris
-  qr: "",             // imagen del QR de cobro (p. ej. /img/qr-aporte.png); vacío = solo la llave
+  // QR de Bre-B/Nequi con el monto ya puesto, uno por plan; vacío = solo la llave.
+  qr: { esencial: "/img/qr-aporte-esencial.jpg", pro: "/img/qr-aporte-pro.jpg" },
 };
 
 const pesos = n => "$" + Number(n).toLocaleString("es-CO");
@@ -217,15 +218,16 @@ function pantallaMedio() {
 function pantallaTransfer() {
   const p = PLANES[planElegido];
   const admin = state.me?.role === "admin";
+  const qr = PAGO.qr?.[planElegido];
   return `${pasos("transfer")}${resumenPlan()}
     <div class="aptransfer">
       <div class="apmontogr"><small>Transfiere</small>${pesos(p.monto)}</div>
-      ${PAGO.qr ? `<img class="apqr" src="${esc(PAGO.qr)}" alt="Código QR para transferir">
+      ${qr ? `<img class="apqr" src="${esc(qr)}" alt="Código QR para transferir ${pesos(p.monto)}">
         <p class="msgshelp apcentro">Escanéalo desde Nequi o la app de tu banco, o usa la llave:</p>` : ""}
       <div class="apllave"><div><small>Llave Bre-B / Nequi</small><b class="apcopiar">${esc(PAGO.llave)}</b></div>
         <button class="aplink" id="apCopiar">Copiar</button></div>
       <ol class="apinstr">
-        <li>Abre Nequi o la app de tu banco y elige pagar con llave${PAGO.qr ? " o con QR" : ""}.</li>
+        <li>Abre Nequi o la app de tu banco y elige pagar con llave${qr ? " o con QR" : ""}.</li>
         <li>Envía exactamente <b>${pesos(p.monto)}</b>.</li>
         <li>Vuelve aquí y toca <b>Ya hice mi aporte</b>.</li>
       </ol>
