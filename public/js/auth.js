@@ -9,7 +9,7 @@ import { tieneMiDia } from "./midia.js";
 import { refrescarIndicadorAgentes } from "./salud.js";
 import { iniciarNotificaciones, olvidarDispositivo } from "./notificaciones.js";
 import { revisarAvisos } from "./avisos.js";
-import { revisarAporte } from "./aporte.js";
+import { revisarAporte, cargarPlan } from "./aporte.js";
 import { revisarNovedades } from "./novedades.js";
 
 /* ---------- ver la contraseña ---------- */
@@ -212,7 +212,8 @@ async function entrar() {
   // de los dos se abrió: dos ventanas apiladas al entrar no las lee nadie. Si
   // esta vez no le tocó, se muestra en la próxima entrada.
   try {
-    await cargarTodo(); render();
+    // El plan decide qué se muestra (Mi día: propensos solo en Pro).
+    await Promise.all([cargarTodo(), cargarPlan()]); render();
     // El aporte va después del repaso y del aviso, y antes que la novedad, con
     // la misma regla: si ya hay una ventana abierta, espera a la próxima entrada.
     Promise.allSettled([repasoDiario(), revisarAvisos()]).then(() => revisarAporte())

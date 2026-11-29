@@ -29,6 +29,7 @@ import { metaHoyDatos } from "./ftd.js";
 import { cargarAvisoEnvios, avisoEnviosHTML } from "./envios.js";
 import { embudo, compararEmbudo } from "./embudo.js";
 import { PROPENSION, guardarPropension, recomendacionAuto } from "./comtabla.js";
+import { esPro } from "./aporte.js";
 
 const HORA_MS = 60 * 60 * 1000;
 // Lo que tiene hora sube al frente una hora antes (respuesta del usuario).
@@ -205,8 +206,9 @@ function itemsDelDia() {
   // que Comunidad). Queda hecha si hoy le escribiste, anotaste un contacto o
   // registraste un abono. Lo hecho sigue en la lista: el tope no se rellena.
   // Quien ya está en «Posibles ventas» por un cobro de hoy no se repite aquí.
+  // Solo con plan Pro (o el admin): es lo que da el resumen nocturno con IA.
   const enCobro = new Set(items.filter(i => i.b === "ven" && i.c).map(i => i.c.id));
-  state.clientes
+  if (esPro()) state.clientes
     .filter(c => !esInactivo(c) && esMio(c) && !esLead(c) && !enCobro.has(c.id) && (PROPENSION[c.propension]?.n || 0) >= 2)
     .map(c => ({ c, n: PROPENSION[c.propension].n, e: embudo(c) }))
     .sort((a, b) => b.n - a.n || compararEmbudo(a.e, b.e) || a.c.nombre.localeCompare(b.c.nombre, "es"))

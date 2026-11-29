@@ -22,5 +22,5 @@ neuronas diarias gratis, que comparte con `chats_sync`). Quien no alcanza queda 
 `pendientes` (`~/.nexus-resumen-ia.json`) para la vuelta siguiente; los clientes sin
 necesidad guardada también entran solos, así que no hace falta repetir `--todos`.
 
-Activar a otro agente = una fila en `resumen_ia_agentes` (solo service_role).
+Quién recibe resumen: cuentas con plan Pro vigente y el admin (`plan_vigente`, `sql/2026-11-29_81_planes_esencial_pro.sql`). `resumen_ia_agentes` ya no se usa. Solo se leen los bridges de esta VM (`BRIDGES_DIR`).
 Desactivar: `sudo systemctl disable --now nexus-resumen-ia.timer`.

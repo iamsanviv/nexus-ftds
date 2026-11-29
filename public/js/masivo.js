@@ -10,7 +10,7 @@ import { state, $, esc, toast, norm, normBusqueda, resolverSnippets,
   asistioEseDia, fechaCO, fmtF } from "./state.js";
 import { subirImagenMensaje, subirAudioMensaje, guardarHistorialSegmento, cargarCola, simularCupo, avisoCupo } from "./data.js";
 import { canalVinculado } from "./canal.js";
-import { exigirAporte, esSinAporte, abrirAporte } from "./aporte.js";
+import { exigirAporte, manejarErrorEnvio, cupoMasivo, avisarCupo } from "./aporte.js";
 import { crearBurbujas } from "./burbujas.js";
 import { esAudioUrl } from "./grabadora.js";
 import { porBajar } from "./crm.js";
@@ -657,7 +657,7 @@ async function enviar() {
   const btn = $("masEnviar");
   btn.disabled = true;
   try { await enviarSinCandado(btn); }
-  catch (err) { esSinAporte(err) ? abrirAporte(true) : toast("⚠ " + err.message); }
+  catch (err) { if (!manejarErrorEnvio(err)) toast("⚠ " + err.message); }
   finally {
     enviando = false;
     // Literal y no lo que hubiera en el DOM: leerlo puede dejar «Enviando…»
@@ -714,6 +714,9 @@ async function enviarSinCandado(btn) {
   try { masCola = await cargarCola(); } catch { /* sin cola fresca, se usa la de la apertura */ }
   const avisoTope = masCola ? avisoCupo(simCupo(sel), sel.length) : "";
   if (avisoTope && !confirm(avisoTope.trim() + "\n\n¿Enviar de todos modos?")) return;
+  // Tope mensual del plan Esencial (500 mensajes de masivo al mes).
+  const cupo = await cupoMasivo(sel.length, enviarEn);
+  if (!cupo.ok) return;
 
   // Un solo instante para toda la tanda: lo que cambia por persona es su
   // desfase, no la hora del evento.
@@ -773,6 +776,7 @@ async function enviarSinCandado(btn) {
     ? `✓ ${mensajes.length} mensajes a ${n} persona(s) ${masCuando === "prog" ? "programados" : "en cola"} · salen en goteo`
     : `✓ ${n} mensaje(s) ${masCuando === "prog" ? "programado(s)" : "en cola"} · salen en goteo`);
   $("masOverlay").classList.remove("open");
+  avisarCupo(cupo);
   // Que el envío aparezca de una vez en «Envíos masivos», donde se ve el
   // progreso y se puede cancelar. Se importa a demanda para no crear un ciclo
   // con seguimiento.js, que ya importa cosas de acá.
