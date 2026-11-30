@@ -830,6 +830,8 @@ function renderShell() {
   $("viewSub").textContent = sub;
 
   $("tabMiDia").classList.toggle("hidden", !tieneMiDia());
+  // Sin plan (y sin ser admin): botón fijo «Elegir plan» en el encabezado.
+  $("planInd").classList.toggle("hidden", !state.me || state.me.role === "admin" || !!state.plan);
   // Comunidad y Leads comparten vista («cliente»); los distingue el módulo.
   document.querySelectorAll(".tabbar .tab").forEach(t => t.classList.toggle("on",
     t.dataset.v === V && (!t.dataset.m || t.dataset.m === state.modulo)));

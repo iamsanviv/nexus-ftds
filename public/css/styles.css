@@ -2458,6 +2458,9 @@ button.ltemp{cursor:pointer;border:0;font-family:inherit}
 .avisoitem small{display:block;font-size:.7rem;color:var(--muted);margin-top:6px}
 /* Encima del repaso diario, que puede abrirse a la vez al entrar. */
 #avisoOverlay{z-index:31}
+/* La ventana de planes se abre ENCIMA del modal de envío que la disparó (masivo,
+   leads, seguimiento van después en el HTML y con el mismo z-index la tapaban). */
+#aporteOverlay{z-index:38}
 
 /* ---------- Pestaña «Plantillas» de Leads (plantillas.js) ---------- */
 #vistaPlant{max-width:1120px;padding-bottom:84px}  /* que «+ Lead» no tape los botones de la última tarjeta */
@@ -3066,3 +3069,7 @@ html[data-tema="claro"] .bnbur.yo{background:#DCF8C6;color:#1F2C22}
 @media (prefers-reduced-motion:reduce){.apben *{animation:none!important}.bnbur,.bnlista li,.bnllega{opacity:1;transform:none}.bnbarra i{transform:none}}
 .apprueba{width:100%;padding:9px;margin-top:8px}
 .apprueba-act{margin:8px 0 0;text-align:center;font-size:.82rem;color:var(--ok)}
+
+/* Botón fijo «Elegir plan» del encabezado (sin plan activo). */
+.planind{background:var(--gold-fill);color:var(--on-gold);border:0;border-radius:99px;padding:6px 12px;font-family:'Archivo',sans-serif;font-weight:800;font-size:.78rem;white-space:nowrap;cursor:pointer}
+.planind.hidden{display:none}

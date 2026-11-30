@@ -510,6 +510,14 @@ export function syncZoom(c, actId, estado, fecha) {
 }
 
 export function toast(msg) {
+  // Un envío bloqueado por falta de aporte llega como error crudo de la base
+  // («SIN_APORTE: …») desde cualquier pantalla que programe mensajes. Mostrarlo
+  // 2 segundos no le dice al agente qué hacer (reporte real, 30/11/2026): se
+  // abre la ventana de planes. Import dinámico: aporte.js importa este módulo.
+  if (/SIN_APORTE/.test(msg || "")) {
+    import("./aporte.js").then(m => m.abrirAporte(true, "planes")).catch(() => {});
+    return;
+  }
   const t = $("toast");
   t.textContent = msg;
   t.classList.add("show");

@@ -2466,7 +2466,7 @@ async function programar() {
     // tenía datos viejos: dos pestañas abiertas, o alguien programando lo mismo
     // desde otro sitio. El mensaje crudo de Postgres no le dice nada a nadie.
     if (esSinAporte(err)) {
-      abrirAporte(true);
+      abrirAporte(true, "planes");
     } else if (err.code === "23505" && (err.message || "").includes("uno_activo_por_actividad")) {
       toast("⚠ Alguien de esa lista ya tenía seguimiento para esta actividad. "
           + "No se duplicó nada; vuelve a abrir la actividad para ver el estado real.");
