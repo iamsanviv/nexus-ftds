@@ -55,7 +55,8 @@ export async function aporteVigente(forzar = false) {
 // Para los flujos de envío: false = no seguir (ya se abrió la ventana).
 export async function exigirAporte() {
   if (await aporteVigente(true)) return true;
-  abrirAporte(true);
+  // Directo a los planes: el agente que intentaba enviar ya sabe para qué es.
+  abrirAporte(true, "planes");
   return false;
 }
 
@@ -126,7 +127,7 @@ function ventanaTope({ usados, tope, dia, n, quedan, esAviso }) {
 
 // Para los catch de masivo y seguimiento a leads: true = ya se mostró.
 export function manejarErrorEnvio(err) {
-  if (esSinAporte(err)) { abrirAporte(true); return true; }
+  if (esSinAporte(err)) { abrirAporte(true, "planes"); return true; }
   if (esTopeMasivo(err)) {
     ventanaTope({ usados: 45000, tope: 45000, dia: diaBog(new Date()), quedan: 0 });
     return true;
@@ -183,9 +184,10 @@ function pantallaInicio({ porEnvio, ult, vencido, aviso }) {
     <div class="apsig"><button class="btn-oro apgrande" id="apIrPlanes">Ver los planes</button></div>`;
 }
 
-function pantallaPlanes({ ult, vencido }) {
+function pantallaPlanes({ porEnvio, ult, vencido }) {
   const actual = ult && !vencido ? ult.plan : null;
-  return `${pasos("planes")}
+  return `${porEnvio ? `<p class="apaviso">Para enviar mensajes y seguimientos automáticos elige un plan${vencido ? ` (el tuyo venció el ${esc(fechaDia(ult.hasta))})` : ""}. Entrar al panel sigue siendo gratis.</p>` : ""}
+    ${pasos("planes")}
     <div class="applanes">${Object.entries(PLANES).map(([k, p]) => `
       <div class="applan${k === "pro" ? " apdest" : ""}">
         ${k === actual ? `<span class="apsello apsactual">Tu plan actual</span>` : k === "pro" ? `<span class="apsello">Más completo</span>` : ""}
@@ -325,6 +327,8 @@ async function avisarAporte() {
   cache = { t: 0, vigente: null };
   await cargarPlan();
   pintarVentana();
+  // El botón «Elegir plan» y las funciones del plan se actualizan sin recargar.
+  import("./ui.js").then(m => m.render()).catch(() => {});
 }
 
 /* ---------- «Conocer beneficios» de Pro (pedido de Sanviv, 29/11/2026) ----------
@@ -513,6 +517,7 @@ async function pintarVentana() {
 
 $("aporteOk").onclick = () => { pararBeneficios(); $("aporteOverlay").classList.remove("open"); };
 $("btnAporte").onclick = () => abrirAporte(false);
+$("planInd").onclick = () => abrirAporte(false, "planes");
 
 // Al entrar: una vez al día por navegador, y solo si no hay otra ventana
 // abierta (mismo criterio que novedades.js: dos ventanas apiladas no se leen).
@@ -547,6 +552,7 @@ async function mostrarResultado(aviso) {
   }
   // Aprobar o rechazar cambia el plan (rechazar apaga el que estaba activo).
   await cargarPlan();
+  import("./ui.js").then(m => m.render()).catch(() => {});
   botonEntendido();
   $("aporteBody").innerHTML = aviso.estado === "aprobado"
     ? `<p class="apaviso apok">✅ Tu pago ${esc(p.nombre)} fue aprobado.</p>

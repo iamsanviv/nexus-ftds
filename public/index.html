@@ -138,6 +138,9 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
       <div class="appsub" id="viewSub"></div>
     </div>
     <div class="headinds">
+      <!-- Sin plan: acceso fijo a los planes (aporte.js). Antes solo existía la
+           ventana diaria y la opción del menú Más, y un agente no lo encontraba. -->
+      <button class="planind hidden" id="planInd" type="button">Elegir plan</button>
       <button class="repind hidden" id="repInd" title="Repaso de asistencias pendientes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 7-7"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>
         <span class="repcount" id="repIndCount">0</span>

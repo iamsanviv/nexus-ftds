@@ -168,7 +168,7 @@ async function escribirle(c, btn) {
   btn.disabled = true;
   let enCola = false;
   try { enCola = await escribirleSinCandado(c, btn); }
-  catch (err) { esSinAporte(err) ? abrirAporte(true) : toast("⚠ " + err.message); }
+  catch (err) { esSinAporte(err) ? abrirAporte(true, "planes") : toast("⚠ " + err.message); }
   finally {
     // En cola queda deshabilitado para este paso: un segundo toque no duplica.
     if (!enCola) { btn.disabled = false; btn.textContent = "⚡ Preguntarle en automático"; }
@@ -203,7 +203,7 @@ async function escribirleSinCandado(c, btn) {
     tipo: "masivo", cliente_id: c.id, telefono: c.tel, texto,
     enviar_en: new Date().toISOString(),
   });
-  if (error) { esSinAporte(error) ? abrirAporte(true) : toast("⚠ " + error.message); return false; }
+  if (error) { esSinAporte(error) ? abrirAporte(true, "planes") : toast("⚠ " + error.message); return false; }
   btn.textContent = "✓ Mensaje en cola";
   toast(`✓ Mensaje a ${c.nombre.split(" ")[0]} en cola`);
   return true;
