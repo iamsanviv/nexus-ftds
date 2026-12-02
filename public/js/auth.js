@@ -11,6 +11,7 @@ import { iniciarNotificaciones, olvidarDispositivo } from "./notificaciones.js";
 import { revisarAvisos } from "./avisos.js";
 import { revisarAporte, cargarPlan } from "./aporte.js";
 import { revisarNovedades } from "./novedades.js";
+import { revisarCierre } from "./cierre.js";
 
 /* ---------- ver la contraseña ---------- */
 // Un botón dentro del campo que alterna type=password/text. Se arma desde JS y
@@ -216,6 +217,9 @@ async function entrar() {
     // después de cargar el plan porque de él depende.
     if (tieneMiDia()) state.vista = "midia";
     render();
+    // Aviso de cierre: tarjeta pequeña abajo que no tapa ninguna ventana, por
+    // eso no espera al repaso ni a las demás.
+    revisarCierre().catch(() => {});
     // El aporte va después del repaso y del aviso, y antes que la novedad, con
     // la misma regla: si ya hay una ventana abierta, espera a la próxima entrada.
     Promise.allSettled([repasoDiario(), revisarAvisos()]).then(() => revisarAporte())

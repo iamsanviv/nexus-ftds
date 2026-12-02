@@ -12,6 +12,8 @@ Sanviv: «pausemos todo lo que tenga que ver con pagos… dejemos que todo el mu
 - `altas_canal_pendientes()` no devuelve a nadie: el bridge se crea a mano como antes; el canal sin fila dice «pídele al administrador».
 - NO cambian (leen `plan_vigente`, el plan real): tope diario de 500 del worker (`tope_diario`, el mismo desde octubre), resumen IA nocturno solo Pro/admin (cuota gratis de Workers AI) y tope mensual de 45.000 de Pro. La VM no necesitó cambios.
 
+**Aviso de cierre** (02/12/2026, texto de Sanviv): `public/js/cierre.js`, tarjeta pequeña abajo, solo para agentes (no admin), sin push ni WhatsApp. Máximo una vez al día por cuenta en todos los dispositivos: el visto es una fila de `novedades_vistas` con clave `cierre-AAAA-MM-DD` (día de Bogotá), insertada al mostrarlo; si el insert falla (ya existe o sin red) no se muestra. Quitarlo: borrar `revisarCierre()` en `auth.js`.
+
 Reactivar: `update public.ajustes_sistema set pagos_activos = true;` (service_role / SQL). Todo lo de abajo vuelve a aplicar tal cual.
 
 ## Regla
