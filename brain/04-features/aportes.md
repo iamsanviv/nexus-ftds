@@ -2,6 +2,18 @@
 
 Pedido por Sanviv el 29/11/2026. Se plantea como un **aporte simbólico** para cubrir servidores, WhatsApp e IA y no apagar el sistema, no como una venta. La interfaz evita «comprar» y «suscripción».
 
+## ⏸ EN PAUSA desde el 02/12/2026
+
+Sanviv: «pausemos todo lo que tenga que ver con pagos… dejemos que todo el mundo siga enviando gratis. No lo elimines por completo». Interruptor único: `ajustes_sistema.pagos_activos` (`sql/2026-12-02_87_pausa_pagos.sql`), leído con `pagos_activos()` y devuelto en `mi_plan` (`state.pagosActivos`, `pagosEnPausa()` en `aporte.js`). En pausa:
+
+- `aporte_vigente` = true para todos → los triggers `exigir_aporte` no frenan envíos (ni el panel ni el worker, que antes cancelaba con «omitido: sin aporte vigente»).
+- El panel no muestra «Elegir plan», «Mantener el sistema» ni el aviso diario; `exigirAporte()` deja pasar; `esPro()` = true → Mi día y conectar HighLevel para todos.
+- `highlevel-lead` (v6) guarda los leads de todos.
+- `altas_canal_pendientes()` no devuelve a nadie: el bridge se crea a mano como antes; el canal sin fila dice «pídele al administrador».
+- NO cambian (leen `plan_vigente`, el plan real): tope diario de 500 del worker (`tope_diario`, el mismo desde octubre), resumen IA nocturno solo Pro/admin (cuota gratis de Workers AI) y tope mensual de 45.000 de Pro. La VM no necesitó cambios.
+
+Reactivar: `update public.ajustes_sistema set pagos_activos = true;` (service_role / SQL). Todo lo de abajo vuelve a aplicar tal cual.
+
 ## Regla
 
 - Entrar y consultar el panel: gratis para todas las cuentas aprobadas.

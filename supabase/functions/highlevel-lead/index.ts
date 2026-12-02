@@ -128,9 +128,14 @@ Deno.serve(async req => {
   // `plan_vigente` incluye el aviso de pago pendiente (sql 83) y da 'admin' al admin.
   // Si la consulta falla se responde 500 (no «pausado»): un error pasajero no
   // debe tirar el lead de alguien que sí es Pro.
-  const { data: plan, error: ePlan } = await sb.rpc("plan_vigente", { p_owner: tok.owner_id });
-  if (ePlan) return json(500, { error: "no se pudo revisar el plan" });
-  if (plan !== "pro" && plan !== "admin") return json(200, { ok: false, pausado: "sin plan Pro" });
+  // Con los pagos en pausa (sql 87, 02/12/2026) no se revisa el plan: entra todo.
+  const { data: pagos, error: ePagos } = await sb.rpc("pagos_activos");
+  if (ePagos) return json(500, { error: "no se pudo revisar el plan" });
+  if (pagos) {
+    const { data: plan, error: ePlan } = await sb.rpc("plan_vigente", { p_owner: tok.owner_id });
+    if (ePlan) return json(500, { error: "no se pudo revisar el plan" });
+    if (plan !== "pro" && plan !== "admin") return json(200, { ok: false, pausado: "sin plan Pro" });
+  }
 
   let b: any;
   try { b = await req.json(); } catch { return json(400, { error: "cuerpo no es JSON" }); }

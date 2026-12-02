@@ -5,7 +5,7 @@ Código: `public/js/midia.js` (vista `state.vista === "midia"`), cableado en `ui
 Especificación: entrevista con el usuario del 14/10/2026 (36 preguntas, hilo «Guía del día para agentes»).
 
 ## Alcance actual (fases 1 y 2)
-- Solo para el plan **Pro** y el admin (`tieneMiDia = esPro()`, decisión de Sanviv 29/11/2026; antes era la
+- Con los pagos en pausa (02/12/2026, sql 87) es para todos. Con pagos activos: solo para el plan **Pro** y el admin (`tieneMiDia = esPro()`, decisión de Sanviv 29/11/2026; antes era la
   lista fija `MI_DIA_USUARIOS`). Para ellos es la pantalla de inicio; se decide DESPUÉS de `cargarPlan()`.
   Si el plan se apaga con Mi día abierto, `render()` vuelve a Comunidad.
 - Bloques («pasos») en el orden del usuario: leads de WhatsApp →
