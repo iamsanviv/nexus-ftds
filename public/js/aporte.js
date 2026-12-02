@@ -54,7 +54,7 @@ export async function aporteVigente(forzar = false) {
 
 // Para los flujos de envío: false = no seguir (ya se abrió la ventana).
 export async function exigirAporte() {
-  if (await aporteVigente(true)) return true;
+  if (pagosEnPausa() || await aporteVigente(true)) return true;
   // Directo a los planes: el agente que intentaba enviar ya sabe para qué es.
   abrirAporte(true, "planes");
   return false;
@@ -77,9 +77,14 @@ export async function cargarPlan() {
   state.plan = data?.plan ?? null;
   // Prueba gratis de Pro (sql 85): una sola vez por cuenta.
   state.prueba = { usada: !!data?.prueba_usada, hasta: data?.prueba_hasta || null };
+  // Interruptor de la base (sql 87). En pausa nadie ve planes ni aporte y todo
+  // queda abierto; el código sigue aquí para reactivarlo.
+  state.pagosActivos = !!data?.pagos_activos;
 }
-// Funciones de Pro (resumen IA, propensos). El admin siempre.
-export const esPro = () => state.me?.role === "admin" || state.plan === "pro" || state.plan === "admin";
+export const pagosEnPausa = () => state.pagosActivos === false;
+// Funciones de Pro (Mi día, CRM, propensos). El admin siempre; todos mientras
+// los pagos estén en pausa.
+export const esPro = () => pagosEnPausa() || state.me?.role === "admin" || state.plan === "pro" || state.plan === "admin";
 
 const diaBog = d => new Date(d.getTime() - 5 * 3600e3).toISOString().slice(0, 10);
 const mesSiguiente = dia => {
@@ -524,6 +529,7 @@ $("planInd").onclick = () => abrirAporte(false, "planes");
 export async function revisarAporte() {
   if (!state.me) return;
   escucharAporte();
+  if (pagosEnPausa()) return;
   if (state.me.role === "admin") return avisarPendientesAdmin();
   if (document.querySelector(".overlay.open")) return;
   // Un resultado sin ver va antes que el recordatorio diario.

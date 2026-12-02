@@ -139,7 +139,12 @@ function renderBody(c) {
   // Sin fila en canales_wa: el agente nunca fue aprovisionado. Con un plan
   // activo, la VM lo crea sola en ~2 minutos (vm/altas, sql 86); sin plan, el
   // camino es activarlo.
-  body.innerHTML = state.plan === "esencial" || state.plan === "pro"
+  // Con los pagos en pausa (sql 87) no hay alta automática: lo activa el admin.
+  body.innerHTML = state.pagosActivos === false
+    ? `<div class="naplica" style="padding:22px 0;text-align:center">
+        Tu canal de WhatsApp aún no está activo.<br>
+        Pídele al administrador que lo active para tu cuenta y vuelve a abrir esta ventana.</div>`
+    : state.plan === "esencial" || state.plan === "pro"
     ? `<div class="naplica" style="padding:22px 0;text-align:center">
         ⏳ Estamos preparando tu WhatsApp.<br>
         En unos minutos aparece aquí tu código QR para escanearlo. Vuelve a abrir esta ventana en un momento.</div>`
