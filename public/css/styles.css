@@ -3073,3 +3073,11 @@ html[data-tema="claro"] .bnbur.yo{background:#DCF8C6;color:#1F2C22}
 /* Botón fijo «Elegir plan» del encabezado (sin plan activo). */
 .planind{background:var(--gold-fill);color:var(--on-gold);border:0;border-radius:99px;padding:6px 12px;font-family:'Archivo',sans-serif;font-weight:800;font-size:.78rem;white-space:nowrap;cursor:pointer}
 .planind.hidden{display:none}
+
+/* Aviso de cierre (cierre.js): tarjeta pequeña abajo, encima de las ventanas. */
+.avisocierre{display:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--gold-dim);border-radius:var(--r);padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:45;font-size:.88rem;line-height:1.5}
+.avisocierre.open{display:block}
+.avisocierre p{margin-bottom:12px}
+.avisocierre button{display:block;margin-left:auto}
+/* En escritorio la barra va a la izquierda: abajo queda libre. */
+@media (min-width:1040px){.avisocierre{bottom:20px}}
