@@ -7,7 +7,7 @@ import { state, $, esc, toast, norm, normBusqueda, resolverSnippets,
   esInactivo, esLead, nombreMotivo, motivoCorto, BROKERS, insigniasBroker,
   MAX_ADJUNTO_MB, ACCEPT_ADJUNTO, validarAdjunto, mensajeErrorAdjunto,
   componerMensaje, horaDeCliente, etiquetaZona, todos, cuandoParte,
-  asistioEseDia, fechaCO, fmtF } from "./state.js";
+  asistioEseDia, fechaCO, fmtF, recortar } from "./state.js";
 import { subirImagenMensaje, subirAudioMensaje, guardarHistorialSegmento, cargarCola, simularCupo, avisoCupo } from "./data.js";
 import { canalVinculado } from "./canal.js";
 import { exigirAporte, manejarErrorEnvio, cupoMasivo, avisarCupo } from "./aporte.js";
@@ -734,7 +734,7 @@ async function enviarSinCandado(btn) {
 
   const etiquetaAdjunto = (masAudio || esAudioUrl(media)) ? "Nota de voz" : masImgTipo === "video" ? "Video" : "Imagen";
   const { data: camp, error: e1 } = await SB.from("campanas").insert({
-    nombre: (tpl || etiquetaAdjunto).slice(0, 60), texto: tpl || null, media_url: media,
+    nombre: recortar(tpl || etiquetaAdjunto, 60), texto: tpl || null, media_url: media,
     enviar_en: enviarEn.toISOString(), total: sel.length,
   }).select("id").single();
   if (e1) throw e1;

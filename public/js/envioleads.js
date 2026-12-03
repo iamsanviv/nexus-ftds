@@ -14,7 +14,7 @@ import { SB } from "./supabase.js";
 import { formatoWa } from "./formatowa.js";
 import { state, $, esc, toast, normBusqueda, esLead, componerMensaje,
   ACCEPT_ADJUNTO, validarAdjunto, mensajeErrorAdjunto, cuandoParte,
-  horaDeCliente, etiquetaZona } from "./state.js";
+  horaDeCliente, etiquetaZona, recortar } from "./state.js";
 import { subirImagenMensaje, guardarHistorialSegmento, cargarCola, simularCupo, avisoCupo, cargarPlantillasEnviadas } from "./data.js";
 import { canalVinculado } from "./canal.js";
 import { exigirAporte, manejarErrorEnvio, cupoMasivo, avisarCupo } from "./aporte.js";
@@ -408,7 +408,7 @@ async function enviarSinCandado() {
   if (!confirm(`Vas a ${cuando === "prog" ? "programar" : "enviar"} «${d.nombre || nombreTipo(d.tipo)}» (${nombreTipo(d.tipo)}) a ${n} lead${n === 1 ? "" : "s"}:\n${nombres}.${como}${avisoRep}${avisoCuota}\n\nCuando salga el primer mensaje se anota el contacto en la ficha de cada lead.\n\n¿Continuar?`)) return;
 
   $("ldEnviar").textContent = "Enviando…";
-  const nombreCamp = (d.nombre || `Seguimiento · ${nombreTipo(d.tipo)}`).slice(0, 60);
+  const nombreCamp = recortar(d.nombre || `Seguimiento · ${nombreTipo(d.tipo)}`, 60);
   const { data: camp, error: e1 } = await SB.from("campanas").insert({
     nombre: nombreCamp, texto: d.mensajes[0].texto || null, media_url: d.mensajes[0].media,
     enviar_en: base.toISOString(), total: n, lead_tipo: d.tipo,

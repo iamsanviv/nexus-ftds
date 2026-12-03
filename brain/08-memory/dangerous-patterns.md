@@ -427,3 +427,11 @@ redefinen completos. Dos hilos la reescribieron con 4 s de diferencia partiendo 
 vieja: la segunda migración borró el aviso `sin_enlace` y su tipo en los CHECK, aunque ambas dijeron
 «success». Regla: justo antes de aplicar, leer `pg_get_functiondef` y los CHECK de producción (y
 `supabase_migrations.schema_migrations` reciente), y verificar después que el bloque propio sigue ahí.
+
+## Recortar texto con `.slice()` antes de mandarlo a la API (03/12/2026)
+
+`texto.slice(0, 60)` corta por unidades UTF-16: si el carácter 60 es un emoji, queda la mitad
+suelta (`\ud83d`). PostgREST rechaza **todo** el cuerpo con `PGRST102 «Empty or invalid json»`;
+así falló el envío masivo cuando el mensaje tenía un emoji justo en el corte del nombre de la
+campaña. Regla: para recortar texto que va a la base usa `recortar(s, n)` de `state.js` (corta por
+caracteres). Mostrar en pantalla con `.slice()` no rompe nada.
