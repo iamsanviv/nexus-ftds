@@ -435,3 +435,11 @@ suelta (`\ud83d`). PostgREST rechaza **todo** el cuerpo con `PGRST102 «Empty or
 así falló el envío masivo cuando el mensaje tenía un emoji justo en el corte del nombre de la
 campaña. Regla: para recortar texto que va a la base usa `recortar(s, n)` de `state.js` (corta por
 caracteres). Mostrar en pantalla con `.slice()` no rompe nada.
+
+## Seguimientos creados y mensajes sin guardar (03/12/2026)
+
+`programar()` inserta primero los seguimientos y después arma e inserta los mensajes. Solo el
+error del insert de mensajes cancelaba los seguimientos: una excepción al ARMAR los mensajes
+(entre los dos inserts) dejó 42 seguimientos `activo` sin ningún mensaje, que además bloqueaban
+reprogramar (409 por `uno_activo_por_actividad`). Regla: todo lo que pase entre crear los
+seguimientos y guardar sus mensajes va bajo el mismo catch que los cancela (`segsSinMensajes`).
