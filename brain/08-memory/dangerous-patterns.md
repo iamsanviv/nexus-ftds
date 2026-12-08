@@ -435,3 +435,11 @@ suelta (`\ud83d`). PostgREST rechaza **todo** el cuerpo con `PGRST102 «Empty or
 así falló el envío masivo cuando el mensaje tenía un emoji justo en el corte del nombre de la
 campaña. Regla: para recortar texto que va a la base usa `recortar(s, n)` de `state.js` (corta por
 caracteres). Mostrar en pantalla con `.slice()` no rompe nada.
+
+## Programar con la copia en memoria de la actividad (07/12/2026)
+
+El panel de programar guardaba la actividad que tenía `actividades` al tocar «📨 Programar». Se
+guardó una nota de voz (serie de la invitación) y se tocó «Programar» mientras la lista aún se
+recargaba: el panel tomó la copia vieja y 50 invitaciones salieron sin el audio. Regla: lo que
+se encola (serie, invitación, imagen, notas «Solo yo», hora) se lee de la base en `programar()`
+justo antes de armar los mensajes (`COLS_ACTIVIDAD`), no de lo cargado al abrir el panel.

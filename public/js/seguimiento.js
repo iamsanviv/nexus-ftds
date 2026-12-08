@@ -1172,9 +1172,11 @@ async function renderPasadas() {
   });
 }
 
+const COLS_ACTIVIDAD = "id, servicio_id, nombre, nombre_publico, inicio, enlace, estado, imagen, compartida, para_todos, msg_invitacion, serie_invitacion, zoom_tipo, imagen_enlace, audios_privados, owner_id";
+
 async function cargarActividades() {
   const { data, error } = await SB.from("actividades")
-    .select("id, servicio_id, nombre, nombre_publico, inicio, enlace, estado, imagen, compartida, para_todos, msg_invitacion, serie_invitacion, zoom_tipo, imagen_enlace, audios_privados, owner_id")
+    .select(COLS_ACTIVIDAD)
     .eq("estado", "activa")
     .order("inicio", { ascending: true });
   if (error) {
@@ -2042,6 +2044,14 @@ async function programar() {
     toast("Vincula tu WhatsApp en «Más → Mi WhatsApp» para poder programar");
     return;
   }
+  // Lo que se encola sale de la actividad como está HOY en la base, no de la
+  // copia que se tomó al abrir el panel. El 07/12/2026 se guardó una nota de voz
+  // y se tocó «Programar» mientras la lista aún se recargaba: el panel quedó con
+  // la copia vieja y 50 invitaciones salieron sin el audio.
+  const { data: fresca, error: eAct } = await SB.from("actividades")
+    .select(COLS_ACTIVIDAD).eq("id", actSel.id).maybeSingle();
+  if (!eAct && !fresca) { toast("Esa actividad ya no existe; recarga la página"); return; }
+  if (fresca) Object.assign(actSel, fresca);
   const inicio = new Date(actSel.inicio);
   const ahora = new Date();
   if (inicio <= ahora) { toast("Esta actividad ya empezó; crea una nueva"); return; }
