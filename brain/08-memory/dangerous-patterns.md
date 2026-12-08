@@ -443,3 +443,11 @@ error del insert de mensajes cancelaba los seguimientos: una excepción al ARMAR
 (entre los dos inserts) dejó 42 seguimientos `activo` sin ningún mensaje, que además bloqueaban
 reprogramar (409 por `uno_activo_por_actividad`). Regla: todo lo que pase entre crear los
 seguimientos y guardar sus mensajes va bajo el mismo catch que los cancela (`segsSinMensajes`).
+
+## Programar con la copia en memoria de la actividad (07/12/2026)
+
+El panel de programar guardaba la actividad que tenía `actividades` al tocar «📨 Programar». Se
+guardó una nota de voz (serie de la invitación) y se tocó «Programar» mientras la lista aún se
+recargaba: el panel tomó la copia vieja y 50 invitaciones salieron sin el audio. Regla: lo que
+se encola (serie, invitación, imagen, notas «Solo yo», hora) se lee de la base en `programar()`
+justo antes de armar los mensajes (`COLS_ACTIVIDAD`), no de lo cargado al abrir el panel.
