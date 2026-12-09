@@ -318,6 +318,19 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
         <!-- La invitación como conversación (burbujas.js): mensaje 1 con su
              imagen y los adicionales, en el orden en que llegan. Los bloques
              de abajo quedan ocultos: guardan el estado que las burbujas editan. -->
+        <!-- Versiones del seguimiento (versiones.js, 09/12/2026): «Para todos /
+             Solo para mí» solo en actividades compartidas, y grupos por nivel. -->
+        <div class="frow wide" id="segVersRow">
+          <div class="hidden" id="segVersAlcWrap">
+            <label>¿Para quién editas el seguimiento?</label>
+            <div class="tipoact" id="segVersAlc" role="group" aria-label="Para quién editas el seguimiento">
+              <button type="button" class="on" data-alc="todos">👥 Para todos</button>
+              <button type="button" data-alc="propia">🔒 Solo para mí</button>
+            </div>
+            <div class="msgshelp vayuda" id="segVersAyuda"></div>
+          </div>
+          <div id="segVersChips" class="vchips"></div>
+        </div>
         <div class="frow wide" id="segChatRow">
           <label>Así le llega la invitación <span class="opt">(hasta 4 mensajes)</span></label>
           <div id="segChat" class="chatinv"></div>
@@ -373,6 +386,10 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
               <label class="seriemin hidden" id="segSerieMinWrap"><input type="number" id="segSerieMin" min="1" max="120" step="1" value="5" inputmode="numeric"> min</label>
             </div>
           </div>
+        </div>
+        <div class="frow wide" id="segVersCuerpoRow">
+          <label id="segVersCuerpoLbl">Después de la invitación</label>
+          <div id="segVersCuerpo" class="chatinv"></div>
         </div>
         <!-- solo para directores: la actividad aparece también a sus agentes -->
         <div class="frow wide hidden" id="segCompartirRow">
@@ -462,8 +479,9 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
       </div>
       <div id="segMiInvRow" class="miinvrow hidden">
         <button type="button" class="tbtn hidden" id="segMiInvBtn">✎ Personalizar mi invitación</button>
+        <label class="michatlbl">Así le llega tu seguimiento <span class="opt">· lo que cambies es solo para tus envíos</span></label>
+        <div id="segMiVersChips" class="vchips"></div>
         <div id="segMiInvBox">
-          <label class="michatlbl">Así le llega tu invitación <span class="opt">· lo que cambies es solo para tus envíos</span></label>
           <div id="segMiChat" class="chatinv"></div>
           <div class="hidden">
           <textarea id="segMiInv" rows="4" placeholder="Escribe tu invitación para esta actividad…"></textarea>
@@ -499,6 +517,7 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
           </div>
           <button type="button" class="tbtn" id="segMiInvQuitar" style="color:var(--bad)">Deshacer mis cambios y usar la de la actividad</button>
         </div>
+        <div id="segMiVersCuerpo" class="chatinv"></div>
       </div>
       <!-- A QUIÉN. Va todo junto y pegado a la lista: el buscador y los
            filtros acabaron a cinco bloques de distancia de las personas que
