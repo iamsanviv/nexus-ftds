@@ -80,7 +80,6 @@ begin
   return new;
 end $$;
 
-drop trigger if exists seg_versiones_check on public.seguimiento_versiones;
 create trigger seg_versiones_check before insert or update on public.seguimiento_versiones
   for each row execute function public.seg_versiones_check();
 
