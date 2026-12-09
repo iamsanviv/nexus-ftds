@@ -25,6 +25,7 @@ import { BASE_URL, NIVEL } from "./config.js";
 import { crearBurbujas } from "./burbujas.js";
 import { esAudioUrl } from "./grabadora.js";
 import { enfocarUnaVez } from "./enfoque.js";
+import { crearAlmacen, crearEditorVersiones, claveNiv, nombreGrupo, RECS } from "./versiones.js";
 
 /* ---------- plantillas ---------- */
 // Tipos de mensaje programado (5 por persona). NO incluye invitacion_extra:
@@ -167,7 +168,9 @@ function aplicar(tpl, { nombre, actividad, dia, hora, zona, enlace }) {
 // único mensaje que puede salir en un día distinto al de la actividad, porque
 // se puede diferir. Los otros cuatro se cuelgan del inicio, así que para ellos
 // el día es siempre el de la actividad.
-function plantillas(nombre, actividad, inicioISO, enlace, yaInvitado, msgInv, tzOff, cuandoInvISO) {
+// `recs`: recordatorios de la versión que le toca a esta persona (versiones.js);
+// lo que no traiga sale de la plantilla de quien envía, como siempre.
+function plantillas(nombre, actividad, inicioISO, enlace, yaInvitado, msgInv, tzOff, cuandoInvISO, recs = {}) {
   // La hora se calcula POR PERSONA: es el único dato del mensaje que depende de
   // dónde vive quien lo recibe. `tzOff` nulo = se anuncia hora Colombia, que es
   // lo que hacía el sistema antes de existir esta columna.
@@ -182,7 +185,7 @@ function plantillas(nombre, actividad, inicioISO, enlace, yaInvitado, msgInv, tz
     const linkVal = t === "enlace" ? "{enlace}" : (enlace || "");   // enlace: token; resto: resuelto
     const tpl = (t === "invitacion" && msgInv && msgInv.trim())
       ? msgInv
-      : (plantillasUsuario[clave] || PLANTILLAS_DEF[clave]);
+      : (recs[clave] || plantillasUsuario[clave] || PLANTILLAS_DEF[clave]);
     const sale = (t === "invitacion" && cuandoInvISO) ? cuandoInvISO : inicioISO;
     out[t] = aplicar(tpl, {
       ...base, enlace: linkVal, dia: etiquetaDia(inicioISO, sale, tzOff),
@@ -545,6 +548,10 @@ function renderForm() {
   $("segParaTodos").checked = false;
   $("segZoom").value = "";
   setTipoActividad("cat");
+  versForm.vaciar(state.me.id);
+  versAlc = "todos";
+  edVersForm.reset();
+  pintarVersForm();
 }
 
 // Se separan dos preguntas que antes se confundían en una:
@@ -881,6 +888,97 @@ burbujasMia = crearBurbujas("segMiChat", {
   alGrabar: () => { if (actSel) guardarMiInvitacion(actSel.id, serieMia.leerSilencioso()); },
 });
 
+/* ================= VERSIONES del seguimiento (09/12/2026) ================= */
+// «👥 Para todos / 🔒 Solo para mí» y grupos por nivel (versiones.js). Dos
+// almacenes: el de la actividad que edita su dueño en el formulario y el de la
+// actividad elegida para programar (con él se arma lo que sale).
+const versForm = crearAlmacen();
+const versProg = crearAlmacen();
+let versAlc = "todos";
+const compartidaForm = () => (state.me?.role === "director" && $("segCompartir").checked)
+  || (state.me?.role === "admin" && $("segParaTodos").checked);
+const DEF_TPL = k => plantillasUsuario[k] || PLANTILLAS_DEF[k];
+
+const edVersForm = crearEditorVersiones({
+  al: versForm, chips: "segVersChips", cuerpo: "segVersCuerpo",
+  alcance: () => compartidaForm() ? versAlc : "todos",
+  dueno: () => true,
+  etiquetas: () => (compartidaForm() && versAlc === "propia")
+    ? { mio: "🔒 solo tuyo", propiaGrupo: "igual que tu General 🔒", propiaGeneral: "igual que tu General 🔒",
+        todosGrupo: "igual que Para todos", todosGeneral: "igual que Para todos", base: "igual que Para todos" }
+    : { mio: "propio de esta versión", todosGrupo: "igual que su grupo", todosGeneral: "igual que General",
+        base: compartidaForm() ? "plantilla de quien programa" : "tu plantilla", baseInv: "igual que General" },
+  baseRec: DEF_TPL,
+  baseInv: () => {
+    const propio = $("segMsgInv").value.trim();
+    const cat = segTipoAct === "libre" ? null : (todos().find(x => x.id === $("segSrv").value)?.img || null);
+    return { texto: propio || null, textoEf: propio || plantillaInv(), media: segImg || null,
+      mediaEf: segImg || (serieForm.st.m1.sin_media ? null : cat), serie: serieForm.leerSilencioso() };
+  },
+  previa: txt => previewTexto(txt),
+  // La invitación General «para todos» se edita con las burbujas de siempre.
+  alCambiarGrupo: esGen => {
+    $("segChatRow").classList.toggle("hidden", !esGen);
+    $("segVersCuerpoLbl").textContent = esGen ? "Después de la invitación" : "Así le llega el seguimiento";
+  },
+  privada: {
+    mostrar: () => compartidaForm() && versAlc === "todos",
+    es: url => segAudiosPriv.has(url),
+    poner: (url, priv) => { if (priv) segAudiosPriv.add(url); else segAudiosPriv.delete(url); },
+  },
+  alGrabar: (url, vieja) => { if (!vieja || segAudiosPriv.has(vieja)) segAudiosPriv.add(url); },
+});
+
+function pintarVersForm() {
+  const comp = compartidaForm();
+  $("segVersAlcWrap").classList.toggle("hidden", !comp);
+  const alc = comp ? versAlc : "todos";
+  $("segVersAlc").querySelectorAll("[data-alc]").forEach(b => b.classList.toggle("on", b.dataset.alc === alc));
+  $("segVersAyuda").textContent = !comp ? ""
+    : alc === "todos" ? "Lo reciben todos los que programan esta actividad, salvo lo que cada uno cambie para sí."
+    : "Tu versión solo sale en tus envíos. Lo que no cambies sigue a «Para todos».";
+  edVersForm.pintar();
+}
+$("segVersAlc").querySelectorAll("[data-alc]").forEach(b => b.onclick = () => {
+  versAlc = b.dataset.alc; edVersForm.reset(); pintarVersForm();
+});
+for (const id of ["segCompartir", "segParaTodos"])
+  $(id).addEventListener("change", () => { if (!compartidaForm()) versAlc = "todos"; edVersForm.reset(); pintarVersForm(); });
+
+// Panel de programación de una actividad ajena: la versión propia del agente.
+// Se guarda sola al tocarla (como la nota de voz «Usar mi voz»): los grupos y
+// los recordatorios propios valen para las próximas tandas aunque no programe.
+const delDueno = () => actSel?.para_todos ? "del administrador" : "de tu director";
+let versGuardarT = null;
+const hayMiInv = () => !!miInvitacion.trim() || !!miMedia
+  || (!!actSel && serieDistinta(serieMia.leerSilencioso(), actSel));
+const edVersProg = crearEditorVersiones({
+  al: versProg, chips: "segMiVersChips", cuerpo: "segMiVersCuerpo",
+  alcance: () => "propia",
+  dueno: () => false,
+  etiquetas: () => ({ mio: "tuyo", propiaGrupo: "tu General", propiaGeneral: "tu General",
+    todosGrupo: delDueno(), todosGeneral: delDueno(), base: "tu plantilla", baseInv: delDueno(),
+    quienCambio: actSel?.para_todos ? "El administrador" : "Tu director", delDueno: delDueno(),
+    volver: `Volver a la ${delDueno()}` }),
+  baseRec: DEF_TPL,
+  baseInv: () => ({ texto: actSel?.msg_invitacion || null,
+    textoEf: (actSel?.msg_invitacion || "").trim() || plantillaInv(),
+    media: actSel?.imagen || null, mediaEf: actSel?.imagen || imgServicio(actSel),
+    serie: actSel?.serie_invitacion || null }),
+  invPropiaGeneral: () => hayMiInv()
+    ? { texto: miInvitacion.trim() || null, media: miMedia, serie: serieMia.leerSilencioso() } : null,
+  previa: txt => previewMiTexto(txt),
+  alCambiarGrupo: esGen => {
+    $("segMiInvBox").classList.toggle("hidden", !esGen);
+    $("segMiInvQuitar").classList.toggle("vfuera", !esGen);
+  },
+  bloqueado: url => audiosBloqueados(actSel).has(url),
+  cambio: () => {
+    clearTimeout(versGuardarT);
+    versGuardarT = setTimeout(() => { if (actSel) versProg.guardar(actSel.id); }, 700);
+  },
+});
+
 // Vista previa con datos de ejemplo, igual que la de la invitación.
 function previewTexto(txt) {
   const nombreAct = nombrePublicoForm() || "la actividad";
@@ -922,6 +1020,11 @@ function entrarEdicion(a) {
   // El chip «Solo yo / Todos» depende de si está compartida: se repinta ya
   // marcada la casilla (el reset de arriba pinta antes).
   burbujasForm?.pintar();
+  versAlc = "todos";
+  edVersForm.reset();
+  versForm.vaciar(state.me.id);
+  pintarVersForm();
+  versForm.cargar(a.id, state.me.id).then(() => { if (actEdit?.id === a.id) pintarVersForm(); });
   $("segFecha").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   $("segHora").value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   $("segLink").value = a.enlace;
@@ -1015,6 +1118,8 @@ async function guardarActividad() {
       const pubAhora = nombreParaPersonas(datos);
       const { error } = await SB.from("actividades").update(datos).eq("id", actEdit.id);
       if (error) throw error;
+      // Las versiones van aparte: si fallan, la actividad ya quedó y se avisa.
+      await versForm.guardar(actEdit.id);
       // Va antes que reprogramar: el cambio de hora regenera solo los textos
       // propios, y este reemplazo cubre también los de los agentes.
       const renombrados = pubAntes !== pubAhora
@@ -1055,8 +1160,9 @@ async function guardarActividad() {
       if (actSel && actSel.id === actEdit.id) ocultarProg();
       salirEdicion();
     } else {
-      const { error } = await SB.from("actividades").insert(datos);
+      const { data: nueva, error } = await SB.from("actividades").insert(datos).select("id").single();
       if (error) throw error;
+      await versForm.guardar(nueva.id);
       toast(`✓ Actividad «${nombreAct}» creada`);
       salirEdicion();   // deja el formulario limpio y plegado
     }
@@ -1637,6 +1743,12 @@ async function seleccionarActividad(a) {
   const tr = $("segTardeRow"); if (tr) tr.classList.add("hidden");
   const tt = $("segTardeToggle"); if (tt) { tt.classList.remove("on"); tt.classList.remove("hidden"); }
   await cargarMiInvitacion(a);
+  // Versiones (propia y para todos) de esta actividad: con ellas se arma lo
+  // que sale. El editor solo se ve en las ajenas; las propias se editan en ✎.
+  clearTimeout(versGuardarT);
+  edVersProg.reset();
+  await versProg.cargar(a.id, state.me.id);
+  if (puedoPersonalizarInvitacion(a)) edVersProg.pintar();
   $("segProgTitulo").innerHTML = `Programar para <b>${esc(a.nombre)}</b> · ${fechaHoraCO(a.inicio)}`;
   renderHitos();
   refrescarBotonProgramar();
@@ -2109,30 +2221,54 @@ async function programar() {
   // Invitación en serie: sin invitación no hay serie que mandar.
   // En una ajena manda lo que el agente ve en su editor (arranca con la de la
   // actividad, así que sin tocarlo es la misma).
-  let serieElegida = actSel.serie_invitacion;
-  if (puedoPersonalizarInvitacion(actSel)) {
-    serieElegida = serieMia.leer();
-    if (serieElegida === false) return;   // leer() ya dijo qué falta
-  }
-  // Las notas de voz «Solo yo» de quien creó la actividad se ven en el editor
-  // pero no salen: desde aquí todo trabaja con la serie que de verdad se manda.
   const ajenaP = puedoPersonalizarInvitacion(actSel);
-  const { serie: serieSale, m1Fuera, promovido } = ajenaP
-    ? sinBloqueados(actSel, serieElegida,
-        miMedia || (actSel.imagen && !m1De(serieElegida).sinMedia ? actSel.imagen : null))
-    : { serie: serieElegida, m1Fuera: false, promovido: null };
-  serieElegida = serieSale;
-  const serie = (!segSinInvitacion && serieElegida?.partes?.length) ? serieElegida : null;
-  // Cómo va el mensaje 1: sin la plantilla (nota de voz, o solo imagen/video) o
-  // sin la imagen heredada. Vale aunque no haya mensajes 2..4.
-  const m1 = m1De(serieElegida);
-  const nPartes = 1 + (serie ? serie.partes.length : 0);
-  const idx = new Map(seleccion.map((c, i) => [c.id, i]));
-  const tParte = (i, k) => cuandoParte(serie, cuandoInv.getTime(), i, k, seleccion.length);
+  let serieMiaLeida = null;
+  if (ajenaP) {
+    serieMiaLeida = serieMia.leer();
+    if (serieMiaLeida === false) return;   // leer() ya dijo qué falta
+  }
+  // Versiones (09/12/2026): cada persona recibe la de su nivel. La propia
+  // General de un agente sigue siendo su invitación de siempre.
+  const optsVers = { invPropiaGeneral: ajenaP && hayMiInv()
+    ? { texto: miInvitacion.trim() || null, media: miMedia, serie: serieMiaLeida } : null };
+  // Una «fuente» por invitación distinta: cada una con su serie, sus marcas
+  // del mensaje 1 y su propia ola de envío (los tiempos de la serie se
+  // reparten entre quienes la reciben, igual que antes con una sola).
+  const fuentes = new Map();
+  const fuenteDe = c => {
+    const r = versProg.resolver(c.mem, "invitacion", optsVers);
+    const mia = !r || (r.de === "propiaGeneral" && r.v === optsVers.invPropiaGeneral);
+    const clave = mia ? "base" : `${r.de}:${claveNiv(r.niveles)}`;
+    if (fuentes.has(clave)) return fuentes.get(clave);
+    // Sin versión: lo de siempre (la del agente en una ajena, si la tiene).
+    const serieSel = mia ? (ajenaP ? serieMiaLeida : actSel.serie_invitacion) : (r.v.serie || null);
+    const texto = mia ? ((ajenaP && miInvitacion.trim()) || actSel.msg_invitacion) : (r.v.texto || null);
+    const media = mia ? (ajenaP ? miMedia : null) : (r.v.media || null);
+    // Las notas de voz «Solo yo» de quien creó la actividad se ven en el
+    // editor pero no salen: desde aquí todo trabaja con la serie que se manda.
+    const sb = ajenaP
+      ? sinBloqueados(actSel, serieSel, media || (actSel.imagen && !m1De(serieSel).sinMedia ? actSel.imagen : null))
+      : { serie: serieSel, m1Fuera: false, promovido: null };
+    const serie = (!segSinInvitacion && sb.serie?.partes?.length) ? sb.serie : null;
+    const f = { clave, de: mia ? null : r.de, texto, media, serieLeida: sb.serie,
+      // ¿La imagen de la actividad le llega como heredada? Así fue siempre en
+      // las ajenas, y en una versión es «la de arriba».
+      hereda: ajenaP || !mia,
+      m1: m1De(sb.serie), m1Fuera: sb.m1Fuera, promovido: sb.promovido,
+      serie, nPartes: 1 + (serie ? serie.partes.length : 0), miembros: [] };
+    fuentes.set(clave, f);
+    return f;
+  };
+  const posF = new Map();
+  for (const c of seleccion) { const f = fuenteDe(c); posF.set(c.id, [f, f.miembros.length]); f.miembros.push(c); }
+  const fuenteC = c => posF.get(c.id)[0];
+  const tParte = (c, k) => { const [f, i] = posF.get(c.id); return cuandoParte(f.serie, cuandoInv.getTime(), i, k, f.miembros.length); };
   // El «nada antes que la invitación» se extiende a la serie entera: el
   // recordatorio de una persona no puede caer entre sus mensajes 2 y 3. El piso
   // es por PERSONA, porque en una ola cada una termina a una hora distinta.
-  const pisoDe = i => segSinInvitacion ? ahora.getTime() : tParte(i, nPartes - 1);
+  const pisoDe = c => segSinInvitacion ? ahora.getTime() : tParte(c, fuenteC(c).nPartes - 1);
+  const recsDe = c => Object.fromEntries(RECS
+    .map(k => [k, versProg.resolver(c.mem, k, optsVers)?.v]).filter(([, v]) => typeof v === "string" && v.trim()));
 
   // Lo que se omite se DICE. Saltarse un recordatorio en silencio es tan malo
   // como mandarlo fuera de orden, solo que se descubre más tarde.
@@ -2155,11 +2291,8 @@ async function programar() {
   // después. Las plantillas por defecto ya usan {dia}, pero cada agente puede
   // tener la suya guardada, así que el aviso protege también a quien no la haya
   // actualizado.
-  const invTexto = m1.sinTexto ? ""
-    : (puedoPersonalizarInvitacion(actSel) && miInvitacion.trim())
-    ? miInvitacion
-    : (actSel.msg_invitacion
-       || plantillasUsuario.invitacion || PLANTILLAS_DEF.invitacion);
+  const invTexto = [...fuentes.values()].map(f => f.m1.sinTexto ? ""
+    : (f.texto || plantillasUsuario.invitacion || PLANTILLAS_DEF.invitacion)).join("\n");
   const diaQueDira = etiquetaDia(actSel.inicio, cuandoInv.toISOString(), null);
   // No basta con buscar «hoy»: hay plantillas que dicen «esta noche tenemos»,
   // que miente igual y además también se rompe si la actividad es de mañana.
@@ -2215,17 +2348,18 @@ async function programar() {
   // debajo del piso no sale, y si eso es el ENLACE alguien se queda sin poder
   // entrar: eso no se programa.
   let avisoSerie = "";
-  if (serie) {
+  const conSerie = [...fuentes.values()].filter(f => f.serie);
+  if (conSerie.length) {
     const afectados = HITOS(inicio)
       .filter(([tipo, cuando]) => segHitos[tipo] && cuando > primerContacto)
-      .map(([tipo, cuando]) => [tipo, seleccion.filter((c, i) => pisoDe(i) >= cuando.getTime()).length])
+      .map(([tipo, cuando]) => [tipo, seleccion.filter(c => pisoDe(c) >= cuando.getTime()).length])
       .filter(([, k]) => k);
     const sinEnlace = afectados.find(([tipo]) => tipo === "enlace");
     if (sinEnlace) {
       toast(`Con esa serie, ${sinEnlace[1]} persona${sinEnlace[1] === 1 ? "" : "s"} terminaría${sinEnlace[1] === 1 ? "" : "n"} de recibir la invitación después de que empiece la actividad y se quedaría${sinEnlace[1] === 1 ? "" : "n"} sin el enlace. Usa pausa natural, menos minutos o invita más temprano.`);
       return;
     }
-    avisoSerie = `\n\nLa invitación son ${resumenSerie(serie)}.`
+    avisoSerie = conSerie.map(f => `\n\nLa invitación${fuentes.size > 1 ? ` de ${f.miembros.length} persona${f.miembros.length === 1 ? "" : "s"}` : ""} son ${resumenSerie(f.serie)}.`).join("")
       + afectados.map(([tipo, k]) => `\nA ${k} persona${k === 1 ? "" : "s"} no le${k === 1 ? "" : "s"} llega ${NOMBRE_HITO[tipo]}: saldría antes que el último mensaje de su invitación.`).join("");
   }
 
@@ -2238,16 +2372,27 @@ async function programar() {
   const nuevas = [];
   seleccion.forEach((c, i) => {
     const s = `n:${i}`;
-    if (!segSinInvitacion) for (let k = 0; k < nPartes; k++)
-      nuevas.push({ t: tParte(i, k), tipo: k ? "invitacion_parte" : "invitacion", serie: s });
+    if (!segSinInvitacion) for (let k = 0; k < fuenteC(c).nPartes; k++)
+      nuevas.push({ t: tParte(c, k), tipo: k ? "invitacion_parte" : "invitacion", serie: s });
     for (const [tipo, cuando] of HITOS(inicio))
-      if (segHitos[tipo] && cuando.getTime() > pisoDe(i)) nuevas.push({ t: cuando.getTime(), tipo, serie: s });
+      if (segHitos[tipo] && cuando.getTime() > pisoDe(c)) nuevas.push({ t: cuando.getTime(), tipo, serie: s });
   });
+  // Cuántos reciben cada versión (si la actividad tiene grupos por nivel).
+  let avisoVers = "";
+  if (versProg.grupos().length) {
+    const cuenta = new Map();
+    for (const c of seleccion) {
+      const g = versProg.grupoDe("propia", c.mem) || versProg.grupoDe("todos", c.mem);
+      const n = g ? nombreGrupo(g.niveles) : "General";
+      cuenta.set(n, (cuenta.get(n) || 0) + 1);
+    }
+    avisoVers = "\n\nVersión por nivel: " + [...cuenta].map(([n, k]) => `${n} ${k}`).join(" · ") + ".";
+  }
   let avisoTope = "";
   try { avisoTope = avisoCupo(simularCupo(await cargarCola(), nuevas), n); }
   catch { avisoTope = "\n\n(No se pudo revisar el límite diario de envíos.)"; }
 
-  const aviso = `Vas a programar los mensajes de «${actSel.nombre}» para ${n} persona${n === 1 ? "" : "s"}:\n${primeros}${mas}.${omitidos}${avisoInact}${avisoOmitidos}${avisoSerie}${avisoDia}${avisoTope}`;
+  const aviso = `Vas a programar los mensajes de «${actSel.nombre}» para ${n} persona${n === 1 ? "" : "s"}:\n${primeros}${mas}.${omitidos}${avisoVers}${avisoInact}${avisoOmitidos}${avisoSerie}${avisoDia}${avisoTope}`;
   if (!confirm(aviso + `\n\n¿Programar?`)) return;
 
   const btn = $("segProgramar");
@@ -2299,18 +2444,15 @@ async function programar() {
     // escribió para ESTA actividad → la que puso el dueño de la actividad → su
     // plantilla de siempre. Gana la más específica porque es la que alguien se
     // tomó el trabajo de escribir para este caso.
-    const invEfectiva = (puedoPersonalizarInvitacion(actSel) && miInvitacion.trim())
-      ? miInvitacion.trim()
-      : actSel.msg_invitacion;
-    const miMediaEf = puedoPersonalizarInvitacion(actSel) ? miMedia : null;
 
     for (const seg of segs) {
       const c = seleccion.find(x => x.id === seg.cliente_id);
-      const i = idx.get(c.id);
-      const tInv = new Date(tParte(i, 0));
+      const f = fuenteC(c);
+      const { m1, m1Fuera, promovido, serie } = f;
+      const tInv = new Date(tParte(c, 0));
       const tpl = plantillas(c.nombre, nombreParaPersonas(actSel), actSel.inicio, actSel.enlace,
-        yaInvitados.has(c.tel), invEfectiva, c.tzOff, tInv.toISOString());
-      const piso = pisoDe(i);
+        yaInvitados.has(c.tel), f.texto, c.tzOff, tInv.toISOString(), recsDe(c));
+      const piso = pisoDe(c);
       let preguntaPuesta = false;
       // Saludo del nuevo día: lo lleva solo el PRIMER hito que sale (y la
       // pregunta del link, que va en su lugar), si cae en otro día que el último
@@ -2343,7 +2485,6 @@ async function programar() {
         // otro mensaje (o la quitó), así que el primero NO debe volver a
         // traerla del catálogo ni de la actividad ajena.
         if (tipo === "invitacion") {
-          const ajena = puedoPersonalizarInvitacion(actSel);
           if (m1Fuera) {
             // El 1 era una nota de voz que no se puede enviar: va el siguiente
             // en su lugar, o la plantilla sola (sin adjunto de nadie).
@@ -2351,8 +2492,8 @@ async function programar() {
               fila.texto = textoParte(promovido.texto, c.nombre, nombreParaPersonas(actSel), actSel.inicio, actSel.enlace, c.tzOff, tInv.toISOString());
               if (promovido.media) fila.media_url = promovido.media;
             }
-          } else if (miMediaEf) fila.media_url = miMediaEf;
-          else if (actSel.imagen && !(ajena && m1.sinMedia)) fila.media_url = actSel.imagen;
+          } else if (f.media) fila.media_url = f.media;
+          else if (actSel.imagen && !(f.hereda && m1.sinMedia)) fila.media_url = actSel.imagen;
           else if (actSel.servicio_id && !m1.sinMedia) fila.servicio_id = actSel.servicio_id;
           // Mensaje 1 sin plantilla (nota de voz, o solo imagen/video). Solo si
           // de verdad lleva un adjunto propio: sin él saldría un mensaje vacío,
@@ -2388,7 +2529,7 @@ async function programar() {
         // salió, la serie llega entera; si no sale, la base cancela las demás.
         if (tipo === "invitacion" && serie) {
           serie.partes.forEach((pt, j) => {
-            const t = new Date(tParte(i, j + 1));
+            const t = new Date(tParte(c, j + 1));
             const parte = {
               seguimiento_id: seg.id, tipo: "invitacion_parte", parte: j + 2,
               enviar_en: t.toISOString(), telefono: c.tel,
@@ -2459,7 +2600,9 @@ async function programar() {
     // El texto se guarda DESPUÉS de encolar, y solo si se encoló: lo que queda
     // guardado es exactamente el que salió. Si falla, no se pierde nada —
     // los mensajes ya llevan el texto resuelto adentro.
-    if (puedoPersonalizarInvitacion(actSel)) await guardarMiInvitacion(actSel.id, serieElegida);
+    if (ajenaP) await guardarMiInvitacion(actSel.id, fuentes.get("base")?.serieLeida ?? sinBloqueados(actSel, serieMiaLeida,
+      miMedia || (actSel.imagen && !m1De(serieMiaLeida).sinMedia ? actSel.imagen : null)).serie);
+    if (ajenaP) await versProg.guardar(actSel.id);
 
     const nota = segSinInvitacion
       ? " · sin invitación (empieza en los recordatorios)"
@@ -2724,13 +2867,22 @@ async function renombrarPendientes(actividadId, antes, ahora) {
 
 async function reprogramarPorHora(actividadId, nuevoInicioISO, nombreAct, enlace, msgInv, serie) {
   const { data: segs } = await SB.from("seguimientos")
-    .select("id, owner_id, created_at, clientes(nombre, tz_offset_min)")
+    .select("id, owner_id, created_at, clientes(nombre, tz_offset_min, membresia)")
     .eq("actividad_id", actividadId).eq("estado", "activo");
   if (!segs || !segs.length) return { movidos: 0, cancelados: 0 };
 
+  // Cada persona con la versión de su nivel (versiones.js): la invitación y
+  // los recordatorios que le tocaron al programar, con la hora nueva.
+  const versDe = mem => {
+    const r = versForm.actividadId === actividadId ? versForm.resolver(mem, "invitacion") : null;
+    const recs = versForm.actividadId !== actividadId ? {} : Object.fromEntries(RECS
+      .map(k => [k, versForm.resolver(mem, k)?.v]).filter(([, v]) => typeof v === "string" && v.trim()));
+    return r ? { msgInv: r.v.texto || null, serie: r.v.serie || null, recs } : { msgInv, serie, recs };
+  };
   const info = new Map(segs.map(s =>
     [s.id, { mio: s.owner_id === state.me.id, nombre: s.clientes?.nombre || "",
-             tzOff: s.clientes?.tz_offset_min ?? null, creado: s.created_at }]));
+             tzOff: s.clientes?.tz_offset_min ?? null, creado: s.created_at,
+             vers: versDe(s.clientes?.membresia) }]));
 
   const { data: msgs } = await SB.from("mensajes_programados")
     .select("id, tipo, parte, seguimiento_id, enviar_en, texto")
@@ -2763,8 +2915,8 @@ async function reprogramarPorHora(actividadId, nuevoInicioISO, nombreAct, enlace
     // La invitación de este seguimiento puede seguir pendiente para otro día:
     // se usa su `enviar_en` real para que `{dia}` no diga «hoy» de más.
     if (d.mio && d.nombre) textos.set(id, plantillas(d.nombre, nombreAct, nuevoInicioISO,
-      enlace, false, msgInv, d.tzOff,
-      invInicio.has(id) ? new Date(invInicio.get(id)).toISOString() : nuevoInicioISO));
+      enlace, false, d.vers.msgInv, d.tzOff,
+      invInicio.has(id) ? new Date(invInicio.get(id)).toISOString() : nuevoInicioISO, d.vers.recs));
   }
 
   // Saludo del nuevo día con la hora nueva (ver `conSaludo`). Lo lleva el
@@ -2824,8 +2976,8 @@ async function reprogramarPorHora(actividadId, nuevoInicioISO, nombreAct, enlace
     }
     // Las partes de la serie no se mueven (cuelgan de la invitación, no del
     // inicio), pero su `{hora}` sí cambió: se regenera cada una con su texto.
-    const pt = m.tipo === "invitacion_parte" && serie?.partes?.[m.parte - 2];
     const d = info.get(m.seguimiento_id);
+    const pt = m.tipo === "invitacion_parte" && d?.vers.serie?.partes?.[m.parte - 2];
     if (pt && d?.mio && d.nombre) campos.texto = textoParte(pt.texto, d.nombre, nombreAct, nuevoInicioISO, enlace, d.tzOff, m.enviar_en);
     if (cuando) {
       // Si con la hora nueva ese recordatorio quedó en el pasado —o antes de una
@@ -3974,7 +4126,7 @@ $("segHora").addEventListener("change", renderPrevInvitacion);
 // Las burbujas muestran el texto con la hora, el nombre y la imagen del
 // catálogo: cambian con estos campos.
 for (const [id, ev] of [["segHora", "change"], ["segFecha", "change"], ["segLibre", "input"], ["segSrv", "change"], ["segNomPub", "input"], ["segLink", "input"]])
-  $(id).addEventListener(ev, () => burbujasForm.pintar());
+  $(id).addEventListener(ev, () => { burbujasForm.pintar(); edVersForm.pintar(); });
 $("segLibre").addEventListener("input", renderPrevInvitacion);
 $("segSrv").addEventListener("change", renderPrevInvitacion);
 $("segLibre").addEventListener("input", pintarNombrePublico);

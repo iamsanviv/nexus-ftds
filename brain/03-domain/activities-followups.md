@@ -469,3 +469,25 @@ Ver [[../04-features/tracked-links]] para reglas completas.
 - [[messaging-rules]]
 - [[../04-features/tracked-links]]
 - [[../08-memory/dangerous-patterns]]
+## Versiones del seguimiento: para todos / propia y por nivel (09/12/2026)
+
+Pedido de Sanviv, mockups aprobados (`/mnt/project-files/mockup-seguimiento-por-nivel/`).
+Tabla `seguimiento_versiones` (`sql/2026-12-09_88_seguimiento_versiones.sql`), módulo
+`public/js/versiones.js`.
+
+- Una versión = (actividad, dueño, `alcance` 'todos'|'propia', `niveles`; vacío = General).
+  `data` guarda solo lo escrito: `invitacion` ({texto, media, serie}, entera) y
+  `rec_60`, `rec_15`, `enlace`, `confirmacion` (texto).
+- Herencia por mensaje: propia del grupo → propia General → todos del grupo → todos
+  General → lo de siempre (invitación de la actividad / plantilla de quien envía).
+  La invitación General «para todos» sigue en `actividades`; la propia General de
+  quien no es dueño sigue en `invitaciones_agente`.
+- «Para todos / Solo para mí» solo en el formulario de una actividad compartida
+  (dueño). El agente edita su versión propia en el panel de programar (se guarda
+  sola); si el dueño cambia después un mensaje que el agente ya tiene suyo, gana el
+  del agente y ve el aviso «El administrador / Tu director cambió…».
+- Al programar, cada persona recibe la versión de su `membresia`; las series de
+  invitación distintas se reparten en olas separadas. Cambiar la hora regenera los
+  textos propios con la versión de cada nivel. Editar una versión NO toca lo ya
+  programado (igual que la invitación de siempre).
+- Un nivel está en un solo grupo por (actividad, dueño, alcance): trigger en base.

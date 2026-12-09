@@ -3081,3 +3081,48 @@ html[data-tema="claro"] .bnbur.yo{background:#DCF8C6;color:#1F2C22}
 .avisocierre button{display:block;margin-left:auto}
 /* En escritorio la barra va a la izquierda: abajo queda libre. */
 @media (min-width:1040px){.avisocierre{bottom:20px}}
+
+/* ===== Versiones del seguimiento (versiones.js, 09/12/2026) =====
+   «Para todos / Solo para mí» y grupos por nivel en chips. Lo heredado se ve
+   más tenue y dice de dónde viene; lo propio lleva el chip dorado. */
+.vchips{margin-top:8px}
+.vlbl{display:block;font-size:.74rem;font-weight:700;color:var(--muted);margin:6px 0 6px;letter-spacing:.02em;text-transform:uppercase}
+.vgrupos{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.vgrupos::-webkit-scrollbar{display:none}
+.vch{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);background:var(--surface2);
+  border-radius:99px;padding:7px 12px;font-size:.78rem;font-weight:700;color:var(--muted);white-space:nowrap;min-height:36px}
+.vch.on{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+.vch.add{border-style:dashed;color:var(--gold);background:none}
+.vdots{display:inline-flex;gap:2px}
+.vdt{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.v-beca{background:var(--beca)} .v-lead{background:var(--lead)} .v-vip{background:var(--vip)}
+.v-plat{background:var(--plat)} .v-oro{background:var(--oro)}
+.vres{font-size:.74rem;color:var(--muted);margin:6px 0 4px}
+.vres b{color:var(--text)}
+.vlink{background:none;border:0;padding:4px 0;font:inherit;font-size:.76rem;font-weight:700;color:var(--gold);cursor:pointer}
+.vpanel{background:var(--surface);border:1px solid var(--gold-dim);border-radius:12px;padding:12px;margin:8px 0}
+.vnivs{display:grid;gap:6px;margin-bottom:8px}
+.vniv{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.85rem;background:var(--surface2);cursor:pointer}
+.vniv input{width:18px;height:18px;flex:none;accent-color:var(--gold);padding:0}
+.vniv .n{flex:1;font-weight:700}
+.vniv .x{font-size:.72rem;color:var(--muted);text-align:right}
+.vniv.dis{opacity:.5;cursor:default}
+.vacc{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.vacc .tbtn{flex:0 0 auto;width:auto;padding:8px 12px}
+.vacc .vok{background:var(--gold-fill);color:var(--on-gold);border-color:var(--gold-fill)}
+.vacc .vok2{color:var(--gold)}
+.vchat{margin-top:6px}
+.cbub.vher .ccuerpo{opacity:.72}
+.vizq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.vorg{display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;border:1px solid var(--border);
+  font-size:.66rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.vorg.prop{color:var(--gold);border-color:var(--gold-dim)}
+.vadj{color:var(--muted);font-size:.76rem}
+.vinv .cchat{background:none;border:0;padding:0}
+.vfila{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:-2px}
+.vaviso{background:var(--gold-soft);border:1px solid var(--gold-dim);border-radius:10px;padding:9px 10px;font-size:.8rem;margin:8px 0}
+.vaviso .vacc{justify-content:flex-start}
+.vsuyo{margin-top:6px;padding:7px 9px;border-radius:8px;background:var(--surface);font-size:.84rem;white-space:pre-wrap}
+.vayuda{margin:6px 0 0}
+#segMiInvQuitar.vfuera{display:none!important}
+#segMiVersCuerpo{margin-top:10px}
