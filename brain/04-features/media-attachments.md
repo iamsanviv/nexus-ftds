@@ -54,6 +54,8 @@ No reactivar audio por presencia de código. Hace falta prueba real de extremo a
 
 Los tres envíos en serie —**masivo**, **invitación de actividad** y **seguimiento a leads**— se editan con el mismo componente, `public/js/burbujas.js`: los mensajes (hasta 4) se ven como burbujas en el orden en que llegan y se reordenan arrastrando ⠿. La grabación vive en `public/js/grabadora.js`.
 
+**Grabación robusta (10/12/2026).** Sanviv grabó notas completas que quedaron de 0,4–0,7 s (verificado decodificando los `.webm` del bucket `mensajes`). El micrófono dejaba de entregar audio al arrancar (p. ej. audífonos Bluetooth que cambian de perfil, otro programa que toma el micrófono); el `MediaRecorder` se detenía solo y el segundero seguía contando. Ahora `grabadora.js` (usada también por la nota de voz del masivo) graba una salida de `AudioContext` que no se corta; si el micrófono termina (`ended`) pide otro y lo engancha a la misma salida, hasta 3 veces. Si no puede, o al terminar la duración **decodificada** es menor al 60 % del segundero (≥3 s), descarta y avisa en vez de guardar el trozo. Sin `AudioContext` usable cae a grabar el micrófono directo, con el mismo aviso de corte.
+
 Tres reglas que pidió Sanviv:
 
 1. **El orden de la lista es el orden de llegada**, sea texto, imagen, video o nota de voz.
