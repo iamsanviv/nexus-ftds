@@ -2397,6 +2397,10 @@ async function programar() {
 
   const btn = $("segProgramar");
   btn.disabled = true; btn.textContent = "Programando…";
+  // Seguimientos ya creados cuyos mensajes todavía no se guardaron. Cualquier
+  // error en medio (no solo el del insert) los dejaría «activos» sin nada que
+  // enviar y bloqueando reprogramar a esas personas: pasó el 03/12/2026 con 42.
+  let segsSinMensajes = null;
   try {
     // 1) un seguimiento por persona (copia los datos de la actividad).
     // Si la actividad rastrea, cada uno nace con su token: es lo que después
@@ -2410,6 +2414,7 @@ async function programar() {
     const { data: segs, error: e1 } = await SB.from("seguimientos")
       .insert(segRows).select("id, cliente_id, clic_token");
     if (e1) throw e1;
+    segsSinMensajes = segs.map(x => x.id);
 
     // ¿Quiénes ya recibieron una invitación HOY (otra actividad)? Para no
     // repetir el saludo, esos usan la invitación "extra" (sin hola).
@@ -2547,12 +2552,8 @@ async function programar() {
     // base las rechazaba y la tanda quedaba sin mensajes (28/10/2026).
     for (const m of msgs) m.estado ??= "pendiente";
     const { error: e2 } = await SB.from("mensajes_programados").insert(msgs);
-    if (e2) {
-      // Sin mensajes, esos seguimientos serían filas «activas» que nadie recibe
-      // y que bloquean volver a programar a esas personas para esta actividad.
-      await SB.from("seguimientos").update({ estado: "cancelado" }).in("id", segs.map(x => x.id));
-      throw e2;
-    }
+    if (e2) throw e2;   // el catch cancela los seguimientos recién creados
+    segsSinMensajes = null;
 
     // Marca a los seleccionados como "invitados" al servicio, así pasan de
     // «por invitar» a «invitados» en la vista por servicio.
@@ -2614,6 +2615,13 @@ async function programar() {
     renderActivos();
     renderLogs();
   } catch (err) {
+    console.error("programar:", err);
+    // Sin mensajes, esos seguimientos serían filas «activas» que nadie recibe
+    // y que bloquean volver a programar a esas personas para esta actividad.
+    if (segsSinMensajes) {
+      await SB.from("seguimientos").update({ estado: "cancelado" }).in("id", segsSinMensajes);
+      await cargarYaProgramados(actSel.id).catch(() => {});
+    }
     // 23505 = índice único. El único que puede saltar aquí es el de «un
     // seguimiento activo por persona y actividad», y salta cuando la pantalla
     // tenía datos viejos: dos pestañas abiertas, o alguien programando lo mismo
