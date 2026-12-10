@@ -285,6 +285,12 @@ export function crearBurbujas(contId, cfg) {
         if (cambio) return pintar();
         const t = cont()?.querySelector("[data-timer]");
         if (t) t.textContent = fmtSeg(seg);
+      }, motivo => {
+        // El micrófono se cayó solo: nada que guardar, y no dejar el segundero
+        // «grabando» encima de una grabación muerta.
+        if (b.grab !== g) return;
+        b.grab = null; pintar();
+        toast("⚠ " + motivo);
       });
       // Si la cerraron (reset) mientras el navegador pedía el micrófono.
       if (b.grab !== g) g.ctl.descartar();
@@ -296,9 +302,17 @@ export function crearBurbujas(contId, cfg) {
 
   async function terminarGrabacion(guardarla) {
     const g = b.grab;
-    if (!g || !g.ctl || g.subiendo) return;
+    if (!g || !g.ctl || g.subiendo || g.cerrando) return;
     if (!guardarla) { await g.ctl.descartar(); b.grab = null; return pintar(); }
-    const r = await g.ctl.terminar();
+    let r;
+    // Terminar ahora mide el audio (decodifica): un segundo toque a «Listo»
+    // en ese rato no debe subirlo dos veces.
+    g.cerrando = true;
+    try { r = await g.ctl.terminar(); }
+    catch (err) {
+      if (b.grab === g) { b.grab = null; pintar(); }
+      return toast("⚠ " + err.message);
+    }
     if (b.grab !== g) return;
     if (!r) { b.grab = null; toast("No quedó nada grabado"); return pintar(); }
     g.subiendo = true; pintar();

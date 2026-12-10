@@ -12,7 +12,7 @@ import { subirImagenMensaje, subirAudioMensaje, guardarHistorialSegmento, cargar
 import { canalVinculado } from "./canal.js";
 import { exigirAporte, manejarErrorEnvio, cupoMasivo, avisarCupo } from "./aporte.js";
 import { crearBurbujas } from "./burbujas.js";
-import { esAudioUrl } from "./grabadora.js";
+import { esAudioUrl, iniciarGrabacion, fmtSeg } from "./grabadora.js";
 import { porBajar } from "./crm.js";
 import { fechaFila, fechaFilaHTML, filtroLlegada, enRangoLleg } from "./leads.js";
 import { temperaturaInvitado, TEMP_NOM } from "./temperatura.js";
@@ -437,32 +437,12 @@ function renderCuando() {
 // Graba con MediaRecorder (pausar/reanudar como WhatsApp). El blob se sube al
 // enviar; el worker lo convierte a ogg/opus para que llegue como nota de voz.
 let masAudio = null;        // { blob, ext } grabado y listo (o null)
-let rec = null;             // MediaRecorder activo
-let recChunks = [];
-let recDescartar = false;
-let recTimer = null, recSeg = 0;
-
-const fmtSeg = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-
-// Chrome/Android graban webm/opus; iOS (Safari) mp4/aac. Cualquiera sirve:
-// la conversión a ogg/opus la hace el worker con ffmpeg.
-function mimeGrabacion() {
-  if (!window.MediaRecorder) return null;
-  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"])
-    if (MediaRecorder.isTypeSupported(m)) return m;
-  return "";   // dejar que el navegador elija
-}
+let grab = null;            // controles de la grabación en curso (grabadora.js)
 
 function audVista(v) {  // idle | live | done
   $("masAudIdle").classList.toggle("hidden", v !== "idle");
   $("masAudLive").classList.toggle("hidden", v !== "live");
   $("masAudDone").classList.toggle("hidden", v !== "done");
-}
-
-function pararTimer() { clearInterval(recTimer); recTimer = null; }
-function arrancarTimer() {
-  pararTimer();
-  recTimer = setInterval(() => { recSeg++; $("masAudTimer").textContent = fmtSeg(recSeg); }, 1000);
 }
 
 function limpiarAudio() {
@@ -471,43 +451,36 @@ function limpiarAudio() {
   audVista("idle");
 }
 
+// La grabación es la de grabadora.js: así el masivo también se recupera si el
+// micrófono se corta y no guarda un trozo de 1 s como si fuera la nota.
 async function audGrabar() {
-  if (mimeGrabacion() === null) { toast("⚠ Este navegador no soporta grabar audio"); return; }
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (e) {
-    toast(e.name === "NotAllowedError"
-      ? "⚠ Permiso de micrófono denegado: actívalo en el navegador"
-      : "⚠ No pude acceder al micrófono: " + e.message);
-    return;
-  }
-  const mime = mimeGrabacion();
-  rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-  recChunks = []; recDescartar = false; recSeg = 0;
+  if (grab) return;
   $("masAudTimer").textContent = "0:00";
-  rec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
-  rec.onstop = () => {
-    stream.getTracks().forEach(t => t.stop());
-    pararTimer();
-    if (recDescartar || !recChunks.length) { limpiarAudio(); return; }
-    const tipo = rec.mimeType || mime || "audio/webm";
-    const blob = new Blob(recChunks, { type: tipo.split(";")[0] });
-    const ext = tipo.includes("mp4") ? "m4a" : tipo.includes("ogg") ? "ogg" : "webm";
-    masAudio = { blob, ext };
-    $("masAudPlayer").src = URL.createObjectURL(blob);
-    audVista("done");
-  };
-  rec.start();
-  arrancarTimer();
   $("masAudPause").textContent = "⏸ Pausar";
+  try {
+    const g = grab = await iniciarGrabacion((seg, pausada) => {
+      $("masAudTimer").textContent = fmtSeg(seg);
+      $("masAudPause").textContent = pausada ? "▶ Reanudar" : "⏸ Pausar";
+    }, motivo => {
+      if (grab !== g) return;
+      grab = null; limpiarAudio();
+      toast("⚠ " + motivo);
+    });
+  } catch (err) { grab = null; toast("⚠ " + err.message); return; }
   audVista("live");
 }
 
-function audPausa() {
-  if (!rec) return;
-  if (rec.state === "recording") { rec.pause(); pararTimer(); $("masAudPause").textContent = "▶ Reanudar"; }
-  else if (rec.state === "paused") { rec.resume(); arrancarTimer(); $("masAudPause").textContent = "⏸ Pausar"; }
+async function audTerminar(guardarla) {
+  const g = grab;
+  if (!g) return;
+  grab = null;
+  let r = null;
+  try { r = guardarla ? await g.terminar() : await g.descartar(); }
+  catch (err) { toast("⚠ " + err.message); }
+  if (!r) { limpiarAudio(); return; }
+  masAudio = { blob: r.blob, ext: r.ext };
+  $("masAudPlayer").src = URL.createObjectURL(r.blob);
+  audVista("done");
 }
 
 /* ---------- imagen / video ---------- */
@@ -619,7 +592,7 @@ async function abrir() {
   $("masTexto").value = ""; $("masBuscar").value = ""; $("masBuscarX").classList.add("hidden");
   $("masHoraRef").value = ""; $("masHoraRow").classList.add("hidden");
   setImg(null, null); $("masImgEstado").textContent = ""; renderPrev();
-  if (rec && rec.state !== "inactive") { recDescartar = true; rec.stop(); }
+  if (grab) { const g = grab; grab = null; g.descartar(); }
   limpiarAudio(); $("masAudEstado").textContent = "";
   renderPartes();
   burbujasMas.reset();
@@ -677,7 +650,7 @@ async function enviarSinCandado(btn) {
   }
   const tpl = $("masTexto").value.trim();
   const partes = partesUtiles();
-  if (burbujasMas.grabando() || (rec && rec.state !== "inactive")) { toast("Termina la grabación primero (✔ Listo)"); return; }
+  if (burbujasMas.grabando() || !!grab) { toast("Termina la grabación primero (✔ Listo)"); return; }
   if (!tpl && !masImg && !masAudio) {
     toast(partes.length
       ? "El mensaje 1 está vacío: escríbelo o adjúntale algo"
@@ -841,9 +814,9 @@ $("masImgFile").onchange = async () => {
 $("masImgDel").onclick = () => { setImg(null); $("masImgEstado").textContent = ""; };
 
 $("masAudRec").onclick = audGrabar;
-$("masAudPause").onclick = audPausa;
-$("masAudStop").onclick = () => { if (rec && rec.state !== "inactive") rec.stop(); };
-$("masAudCancel").onclick = () => { if (rec && rec.state !== "inactive") { recDescartar = true; rec.stop(); } };
+$("masAudPause").onclick = () => grab?.alternarPausa();
+$("masAudStop").onclick = () => audTerminar(true);
+$("masAudCancel").onclick = () => audTerminar(false);
 $("masAudDel").onclick = () => { limpiarAudio(); $("masAudEstado").textContent = ""; };
 
 $("masGuardarSeg").onclick = async () => {
