@@ -44,6 +44,13 @@ function hidratarAudios(raiz) {
   });
 }
 
+// Guion de la nota de voz: queda guardado en este navegador para la próxima.
+// Existe porque en el celular salir a otra app (p. ej. WhatsApp, a leer el
+// guion) le quita el micrófono a la página y la nota queda en silencio.
+const GUION_KEY = "nexus_guion_voz";
+const guion = () => { try { return localStorage.getItem(GUION_KEY) || ""; } catch { return ""; } };
+const ponerGuion = t => { try { t ? localStorage.setItem(GUION_KEY, t) : localStorage.removeItem(GUION_KEY); } catch {} };
+
 const AYUDA_DEF = `Etiquetas: <code>{nombre}</code> <code>{actividad}</code> <code>{hora}</code> <code>{zona}</code>.
   Variantes al azar con <code>{hola|buenas|qué más}</code>.`;
 
@@ -212,6 +219,10 @@ export function crearBurbujas(contId, cfg) {
             <span class="audtimer" data-timer>${fmtSeg(g.seg)}</span>
             <span class="cgrabest" data-recest>${g.pausada ? "En pausa" : "Grabando…"}</span>
           </div>
+          <details class="cguion"${guion() ? " open" : ""}>
+            <summary>📝 Guion para leer mientras grabas</summary>
+            <textarea data-guion rows="8" placeholder="Pega aquí lo que vas a decir. Si tienes que salir a copiarlo, primero toca ⏸ Pausar: salir de la pantalla mientras grabas corta el micrófono.">${esc(guion())}</textarea>
+          </details>
           <div class="clisto">
             <button type="button" class="tbtn" data-recpausa>${g.pausada ? "▶ Reanudar" : "⏸ Pausar"}</button>
             <button type="button" class="tbtn" data-recno style="color:var(--bad)">✕ Descartar</button>
@@ -362,9 +373,13 @@ export function crearBurbujas(contId, cfg) {
 
     if (b.grab) {
       const uno = (sel, fn) => { const e = el.querySelector(sel); if (e) e.onclick = fn; };
-      uno("[data-recpausa]", () => b.grab?.ctl?.alternarPausa());
+      uno("[data-recpausa]", () => {
+        if (b.grab?.ctl?.alternarPausa() === false) toast("El micrófono todavía no vuelve. Espera un segundo y toca Reanudar.");
+      });
       uno("[data-recok]", () => terminarGrabacion(true));
       uno("[data-recno]", () => terminarGrabacion(false));
+      const gt = el.querySelector("[data-guion]");
+      if (gt) gt.oninput = () => ponerGuion(gt.value);
       return;
     }
 
