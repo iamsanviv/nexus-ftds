@@ -98,10 +98,11 @@ export async function iniciarGrabacion(alTic, alCorte) {
   const aviso = () => salio
     ? "La grabación se cortó porque saliste de la página (pantalla apagada u otra app). Graba sin salir de esta pantalla."
     : "El celular dejó de pasarle el micrófono a la página (otra app, una llamada o los audífonos). Cierra apps que usen el micrófono y vuelve a grabar.";
-  const alOcultar = () => { if (document.hidden) salio = true; };
+  const alOcultar = () => { if (document.hidden && rec.state === "recording") salio = true; };
   document.addEventListener("visibilitychange", alOcultar);
   mic.getAudioTracks().forEach(t => {
-    t.onmute = () => { clearTimeout(mudoT); mudoT = setTimeout(() => cortar(aviso()), 1500); };
+    // En pausa no se graba nada: puede salir a copiar el guion y volver.
+    t.onmute = () => { clearTimeout(mudoT); if (rec.state === "recording") mudoT = setTimeout(() => cortar(aviso()), 1500); };
     t.onunmute = () => { clearTimeout(mudoT); mudoT = null; };
   });
 
@@ -128,10 +129,17 @@ export async function iniciarGrabacion(alTic, alCorte) {
   tic();
 
   return {
+    // false = no pudo reanudar porque el micrófono sigue tomado.
     alternarPausa() {
       if (cortada) return;
       if (rec.state === "recording") { rec.pause(); frenar(); }
-      else if (rec.state === "paused") { rec.resume(); arrancar(); }
+      else if (rec.state === "paused") {
+        // Volvió de copiar el guion con el micrófono todavía tomado por el
+        // sistema: no reanudar a ciegas (grabaría silencio) ni perder lo ya
+        // grabado. Sigue en pausa y quien llama avisa.
+        if (mic.getAudioTracks().some(t => t.muted)) return false;
+        rec.resume(); arrancar();
+      }
       tic();
     },
     async terminar() {

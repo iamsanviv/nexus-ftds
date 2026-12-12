@@ -2557,6 +2557,9 @@ html[data-tema="claro"] .chatinv{--cb:#d9fdd3;--cfondo:#efe7dc}
   border-radius:10px;padding:12px;margin-top:6px}
 .cgrab .audtimer{font-size:1.05rem;font-weight:800}
 .cgrabest{font-size:.8rem;color:var(--muted)}
+.cguion{margin-top:8px}
+.cguion summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted);padding:4px 0}
+.cguion textarea{width:100%;box-sizing:border-box;margin-top:6px;font-size:1rem;line-height:1.45;resize:vertical;min-height:200px}
 .recdot.quieta{animation:none;opacity:.4}
 .clisto{gap:8px;flex-wrap:wrap}
 .celige{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
