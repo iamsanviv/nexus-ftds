@@ -75,7 +75,7 @@ export async function iniciarGrabacion(alTic, alCorte) {
   const tic = () => alTic?.(seg, rec.state === "paused");
   const arrancar = () => { clearInterval(timer); timer = setInterval(() => { seg++; tic(); }, 1000); };
   const frenar = () => { clearInterval(timer); timer = null; };
-  const soltarMic = () => mic.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  const soltarMic = () => mic.getTracks().forEach(t => { t.onended = t.onmute = t.onunmute = null; t.stop(); });
 
   const cortar = motivo => {
     if (cortada || pedida) return;
@@ -88,9 +88,28 @@ export async function iniciarGrabacion(alTic, alCorte) {
     t.onended = () => cortar("El micrófono se desconectó mientras grababas. Revisa el micrófono (o los audífonos) y vuelve a grabar.");
   });
 
+  // El celular le quita el micrófono a la página sin cerrarlo (track «muted»):
+  // al apagar la pantalla, cambiar de app, entrar una llamada u otra app que
+  // usa el micrófono. El MediaRecorder deja de recibir audio y el segundero
+  // seguía corriendo: Sanviv grababa 40 s y solo quedaban ~2 (12/12/2026).
+  // Se corta en vivo para no hacerle perder la grabación entera. La espera
+  // tolera los cortes de milisegundos (p. ej. audífonos que cambian de modo).
+  let salio = false, mudoT = null;
+  const aviso = () => salio
+    ? "La grabación se cortó porque saliste de la página (pantalla apagada u otra app). Graba sin salir de esta pantalla."
+    : "El celular dejó de pasarle el micrófono a la página (otra app, una llamada o los audífonos). Cierra apps que usen el micrófono y vuelve a grabar.";
+  const alOcultar = () => { if (document.hidden) salio = true; };
+  document.addEventListener("visibilitychange", alOcultar);
+  mic.getAudioTracks().forEach(t => {
+    t.onmute = () => { clearTimeout(mudoT); mudoT = setTimeout(() => cortar(aviso()), 1500); };
+    t.onunmute = () => { clearTimeout(mudoT); mudoT = null; };
+  });
+
   rec.ondataavailable = e => { if (e.data.size) trozos.push(e.data); };
   rec.onerror = () => cortar("La grabación falló en el navegador. Vuelve a intentarlo.");
   rec.onstop = () => {
+    clearTimeout(mudoT);
+    document.removeEventListener("visibilitychange", alOcultar);
     soltarMic();
     frenar();
     // Se detuvo sin que nadie lo pidiera (pasa cuando el micrófono se corta): lo que haya es un trozo, no la nota.
@@ -124,7 +143,9 @@ export async function iniciarGrabacion(alTic, alCorte) {
       // lo que de verdad quedó. Holgura para el arranque y el último segundo.
       const m = await medir(r.blob);
       if (m && r.seg >= 3 && m.dur < r.seg * 0.6)
-        throw new Error(`Grabaste ${fmtSeg(r.seg)} pero el micrófono solo entregó ${m.dur.toFixed(1)} s. Revisa el micrófono (o los audífonos) y vuelve a grabar.`);
+        throw new Error(`Grabaste ${fmtSeg(r.seg)} pero el micrófono solo entregó ${m.dur.toFixed(1)} s. ` + (salio
+          ? "Saliste de la página mientras grababas (pantalla apagada u otra app): graba sin salir de esta pantalla."
+          : "Revisa el micrófono (o los audífonos) y vuelve a grabar."));
       if (m && r.seg >= 3 && m.mudo >= 0.5)
         throw new Error("La grabación quedó en silencio: el micrófono dejó de captar. Revisa el micrófono (o los audífonos) y vuelve a grabar.");
       return r;
