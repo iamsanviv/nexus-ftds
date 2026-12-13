@@ -3105,11 +3105,23 @@ html[data-tema="claro"] .bnbur.yo{background:#DCF8C6;color:#1F2C22}
 .vlink{background:none;border:0;padding:4px 0;font:inherit;font-size:.76rem;font-weight:700;color:var(--gold);cursor:pointer}
 .vpanel{background:var(--surface);border:1px solid var(--gold-dim);border-radius:12px;padding:12px;margin:8px 0}
 .vnivs{display:grid;gap:6px;margin-bottom:8px}
-.vniv{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.85rem;background:var(--surface2);cursor:pointer}
-.vniv input{width:18px;height:18px;flex:none;accent-color:var(--gold);padding:0}
-.vniv .n{flex:1;font-weight:700}
-.vniv .x{font-size:.72rem;color:var(--muted);text-align:right}
-.vniv.dis{opacity:.5;cursor:default}
+/* `.vpanel .vniv` y no `.vniv`: el panel vive dentro de `.frow`, cuya regla
+   `.frow label` (bloque, mayúsculas) ganaba y pegaba nombre y nota en una
+   sola línea en mayúsculas. La casilla se dibuja a mano: con el estilo global
+   de `input` (fondo, padding, radio) iOS la pintaba como un cuadro negro. */
+.vpanel .vniv{display:flex;align-items:center;gap:10px;margin:0;border:1px solid var(--border);border-radius:10px;
+  padding:11px 12px;font-size:.88rem;font-weight:400;color:var(--text);text-transform:none;letter-spacing:0;
+  background:var(--surface2);cursor:pointer;min-height:46px}
+.vpanel .vniv:has(input:checked){border-color:var(--gold-dim);background:var(--gold-soft)}
+.vpanel .vniv input{-webkit-appearance:none;appearance:none;width:20px;height:20px;flex:none;margin:0;padding:0;
+  border:1.5px solid var(--muted);border-radius:6px;background:var(--surface) center/14px 14px no-repeat;cursor:pointer}
+.vpanel .vniv input:checked{background-color:var(--gold-fill);border-color:var(--gold-fill);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23191204' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")}
+.vpanel .vniv input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.vpanel .vniv .n{flex:1;min-width:0;font-weight:700}
+.vpanel .vniv .x{flex:none;font-size:.74rem;color:var(--muted);text-align:right}
+.vpanel .vniv.dis{opacity:.5;cursor:default}
+.vpanel .vniv.dis input{cursor:default}
 .vacc{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
 .vacc .tbtn{flex:0 0 auto;width:auto;padding:8px 12px}
 .vacc .vok{background:var(--gold-fill);color:var(--on-gold);border-color:var(--gold-fill)}
