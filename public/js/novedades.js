@@ -18,6 +18,14 @@ import { ENFOQUES, repetirEnfoque } from "./enfoque.js";
 
 const NOVEDADES = [
   {
+    clave: "seguimiento-por-nivel-2026-12",
+    fecha: "2026-12-14",
+    titulo: "Seguimiento por nivel",
+    texto: "Escribe una invitación y recordatorios distintos para Beca, Lead, VIP, Platino u Oro. Programas una vez y cada persona recibe el de su nivel.",
+    url: "/novedades/seguimiento-por-nivel.html",
+    version: 1,
+  },
+  {
     clave: "pregunta-link-2026-11",
     fecha: "2026-11-23",
     titulo: "Pregunta antes del link",
