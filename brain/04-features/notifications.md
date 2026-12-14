@@ -58,6 +58,7 @@ Para anunciar una funcionalidad nueva con un tutorial. Distinto de los avisos: n
 - **Novedad sin tutorial** (23/11/2026, «Pregunta antes del link»): entrada sin `url`. No se abre sola
   al entrar (solo enciende el punto); al tocarla marca visto y ejecuta `ir()`, que lleva a su lugar
   y repite en esa sesión los enfoques de `enfoque.js` (ver [[../03-domain/activities-followups]]).
+- **Seguimiento por nivel** (14/12/2026, PR #139): tutorial propio `public/novedades/seguimiento-por-nivel.html`, mismo reproductor que el de notas de voz con otras escenas (no hay artefacto publicado que mantener en paralelo). Muestra la vista del agente; nunca nombra a Sanviv («del administrador», «Tu WhatsApp»).
 - La **campana** (`#novInd`) va en el header junto al indicador de asistencias pendientes. Punto dorado = hay una novedad sin ver. Al tocarla vuelve a abrir el tutorial (con varias novedades, primero la lista).
 
 ## Regla de temperatura duplicada
