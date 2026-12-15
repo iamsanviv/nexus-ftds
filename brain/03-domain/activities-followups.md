@@ -8,6 +8,16 @@ Una actividad `compartida` pertenece al director y puede ser utilizada por sus a
 
 Una actividad `para_todos` (20/10/2026) es lo mismo un nivel más arriba: la crea el admin y la ven todos los usuarios aprobados de todos los equipos (RLS `actividades_sel`: `para_todos and aprobado()`). Solo un admin puede marcarla (`actividades_ins`/`actividades_upd` exigen `not para_todos or es_admin()`). Nadie más la edita, la borra ni puede ocultarla. El interruptor nace **apagado** (al revés que el del director): el admin también arma clases para sus propios clientes. Etiqueta «🌐 Global» para todos (pedido de Sanviv), y tiene prioridad sobre «De tu director»: el admin puede tener director. SQL: `sql/2026-10-20_43_actividades_para_todos.sql`.
 
+## «Nivel 0 a Avanzado» automática (15/12/2026)
+
+Pedido de Sanviv: la Global «Nivel 0 a Avanzado» de cada día ya no se crea a mano.
+El cron `nivel0_diaria` (`0 5 * * 1-5` UTC = 12:00 a. m. Bogotá, lun–vie) llama a
+`crear_nivel0_diaria()`, que la crea a las 7:00 p. m. con el enlace de comunidad y la
+misma forma que las manuales (dueño = cuenta admin de Sanviv, `servicio_id = 'nivel0'`,
+`para_todos`). No crea otra si ese día ya existe una `nivel0` Global de Sanviv (a mano o
+de otra corrida). Enlace y hora son constantes de la función; apagar con
+`cron.unschedule('nivel0_diaria')`. SQL: `sql/2026-12-15_89_nivel0_automatica.sql`.
+
 ## Nombre para las personas (26/10/2026)
 
 `actividades.nombre` es el nombre del panel, pensado para los agentes (puede llevar notas
