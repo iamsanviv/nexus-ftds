@@ -267,8 +267,11 @@
   /* ---- pantalla de login (rediseño 16/12/2026) ---- */
   /* Cubre la ventana (como el cierre): en escritorio el body reserva margen
      para la barra lateral y la tarjeta quedaba corrida. En celular la
-     identidad va encima y compacta; en escritorio, al lado del formulario. */
-  #authScreen{position:fixed;inset:0;z-index:40;overflow-y:auto;display:flex;flex-direction:column;
+     identidad va encima y compacta; en escritorio, al lado del formulario.
+     z-index bajo a propósito: con 40 tapaba la ventana de «¿Olvidaste tu
+     contraseña?» (.overlay, 30) y los avisos (.toast, 40). El panel está oculto
+     mientras se ve el login, así que no hay nada que tapar. */
+  #authScreen{position:fixed;inset:0;z-index:20;overflow-y:auto;display:flex;flex-direction:column;
     padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));background:var(--bg)}
   #authScreen.hidden{display:none!important}
   /* fondo: dos resplandores que derivan despacio + rejilla tenue */
