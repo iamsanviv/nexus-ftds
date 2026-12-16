@@ -514,9 +514,11 @@ export async function cargarCola() {
   ]);
   if (env.error || pend.error) throw env.error || pend.error;
   return {
-    // Pro no tiene tope diario: el worker pregunta `tope_diario(owner)` a la
-    // base (sql 84), que devuelve null para Pro.
-    hoy, tope: state.plan === "pro" ? Infinity : TOPE_DIARIO, enviados: env.count || 0,
+    // Sin límite de envío desde la reapertura (sql 89, 16/12/2026): el worker
+    // pregunta `tope_diario(owner)` a la base y recibe null para todos. Se
+    // deja la simulación entera por si algún día vuelve un tope: basta con
+    // devolver TOPE_DIARIO aquí y un número en `tope_diario`.
+    hoy, tope: Infinity, enviados: env.count || 0,
     pendientes: (pend.data || []).map(m => ({ t: Date.parse(m.enviar_en), tipo: m.tipo, serie: serieDe(m) })),
   };
 }

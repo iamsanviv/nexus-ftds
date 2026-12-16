@@ -72,41 +72,41 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
 <script src="./js/cerrado.js"></script>
 
 <!-- ================= PANTALLA DE LOGIN ================= -->
+<!-- Rediseño 16/12/2026 (versión «colores del panel» que eligió Sanviv): la
+     conversación de ejemplo dice de qué va el producto sin explicarlo. Los ids
+     del formulario son los de siempre: auth.js no cambia por el diseño. -->
 <div id="authScreen" class="hidden">
+  <div class="authfondo" aria-hidden="true"><i></i><i></i></div>
   <div class="authcard">
-    <!-- panel de identidad: en escritorio va al lado del formulario, en celular
-         encima y compacto. El embudo dice de qué va el producto sin texto. -->
-    <div class="authpane">
-      <div class="authkicker">Panel de agentes</div>
-      <h1>Seguimiento de FTDs y Ventas</h1>
+    <section class="authpane">
+      <div class="authmarca"><span class="authlogo">S</span>Panel de agentes</div>
+      <h1><span class="aw"><span style="--i:0">Seguimiento</span></span> <span class="aw"><span style="--i:1">de</span></span> <span class="aw"><span style="--i:2"><em>FTDs</em></span></span> <span class="aw"><span style="--i:3">y</span></span> <span class="aw"><span style="--i:4">Ventas</span></span></h1>
       <p class="authpitch">Actividades, invitaciones y mensajes automáticos, en un solo lugar.</p>
-      <div class="authfunnel" aria-hidden="true">
-        <span class="fb"><i style="width:100%"></i></span>
-        <span class="fb"><i style="width:64%"></i></span>
-        <span class="fb"><i style="width:33%"></i></span>
-      </div>
-    </div>
+      <div class="authchat" id="authChat" aria-hidden="true"></div>
+    </section>
 
-    <div class="authform">
-    <div class="authsub" id="authSub">Inicia sesión para continuar</div>
+    <section class="authform">
+    <div class="authsub" id="authSub">Inicia sesión</div>
     <div class="autherr" id="authErr"></div>
     <div id="setupMsg" class="setup hidden"></div>
     <div class="frow" id="nameRow" style="display:none">
-      <label>Nombre completo</label>
+      <label for="auName">Nombre completo</label>
       <input id="auName" placeholder="Tu nombre">
     </div>
     <div class="frow" id="dirRow" style="display:none">
-      <label>Tu director</label>
+      <label for="auDir">Tu director</label>
       <select id="auDir"></select>
       <div class="msgshelp">Quedas en su equipo: solo él verá tu trabajo.</div>
     </div>
-    <div class="frow"><label>Correo</label><input id="auEmail" type="email" inputmode="email" placeholder="tu@correo.com"></div>
-    <div class="frow"><label>Contraseña</label><input id="auPass" type="password" placeholder="••••••••"></div>
+    <div class="frow" style="--i:0"><label for="auEmail">Correo</label>
+      <div class="authcampo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com"></div></div>
+    <div class="frow" style="--i:1"><label for="auPass">Contraseña</label>
+      <div class="authcampo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="auPass" type="password" autocomplete="current-password" placeholder="••••••••"></div></div>
     <button class="authbtn" id="auBtn">Entrar</button>
     <!-- Solo en modo «entrar»: al crear cuenta no hay contraseña que recuperar. -->
     <div class="authswitch" id="auOlvidoRow"><button id="auOlvido">¿Olvidaste tu contraseña?</button></div>
     <div class="authswitch" id="auSwitch">¿No tienes cuenta? <button id="auToggle">Crear cuenta</button></div>
-    </div><!-- /authform -->
+    </section><!-- /authform -->
   </div>
 </div>
 

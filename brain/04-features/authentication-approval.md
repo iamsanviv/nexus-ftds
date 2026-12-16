@@ -84,6 +84,28 @@ forma de que acompañe a la paleta. El SVG usa `currentColor`, así que hereda e
 son la misma decisión vista por el ojo y por un lector de pantalla, y separarlas
 es justamente como se acaban contradiciendo.
 
+## Acceso restringido (reapertura 16/12/2026)
+
+Tras el cierre por falta de pago, Sanviv decidió reabrir solo para el admin y
+las cuentas de `acceso_permitido` (sql 89). El panel no explica el motivo: quien
+no tiene acceso ve «Acceso no permitido» (`mostrarSinAcceso` en auth.js, misma
+tarjeta que la espera de aprobación). Se pregunta `tengo_acceso()` ANTES de leer
+el perfil, porque sin acceso el RLS no deja leer ni ese.
+
+Lo que de verdad frena está en la base:
+
+- política `acceso_restringido` RESTRICTIVA en todas las tablas de `public`
+  (se suma con AND a las existentes; una tabla nueva necesita la suya);
+- `aprobado()` también exige `tiene_acceso()`, para las RPC SECURITY DEFINER;
+- `exigir_acceso` antes de insertar en `mensajes_programados`, `seguimientos` y
+  `campanas`: desde el servidor (service_role) cancela con «omitido:» en vez de
+  fallar, para no tumbar lotes ni avisar fallos.
+
+Límites conocidos: las vistas SECURITY DEFINER (`salud_canales`) siguen
+filtrando solo por jerarquía; lo ya programado antes de la reapertura sale
+(decisión de Sanviv). «Crear cuenta» sigue: la cuenta nueva ve «Acceso no
+permitido» hasta que la agreguen. Agregar/quitar: comentarios al inicio del sql 89.
+
 ## Seguridad
 
 - nunca confiar en rol/aprobación solo porque la UI oculta una pantalla;
