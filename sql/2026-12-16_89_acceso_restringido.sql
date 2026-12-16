@@ -129,7 +129,9 @@ drop trigger if exists mensajes_tope_masivo on public.mensajes_programados;
 insert into public.acceso_permitido (owner_id, nota) values
   ('a46e1b7b-f688-462d-a4b1-79fc97c087fb', 'Leonardo Angarita'),
   ('6126f6cb-affc-4538-9935-750bf3412dfd', 'María José Guzmán (Majo Guzman)'),
-  ('2de29e3d-b897-4ee7-ac29-d7287743c287', 'Mateo Tabares')
+  ('2de29e3d-b897-4ee7-ac29-d7287743c287', 'Mateo Tabares'),
+  ('200f9868-b579-495b-932d-4ec1d34382f9', 'Santiago Lemus'),
+  ('f002dd18-4ae1-4a47-ba32-53fd449f7095', 'Sebastián Ceballos')
 on conflict (owner_id) do nothing;
 
 -- Deshacer (abrir a todos otra vez), por si hace falta:
