@@ -12,4 +12,6 @@ import "./ftd.js";     // bloque de FTD en Personas, metas y cierre mensual
 import "./notificaciones.js"; // activar push por dispositivo y elegir avisos
 import { boot } from "./auth.js"; // engancha login y revisa la sesión
 
-boot();
+// Sistema cerrado: no se intenta revisar la sesión contra un Supabase pausado
+// (ver js/cerrado.js).
+if (!window.NEXUS_CERRADO) boot();
