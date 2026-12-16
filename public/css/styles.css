@@ -264,43 +264,105 @@
   .pmark.mini{flex:0 0 auto;padding:4px 9px;font-size:.7rem}
   .naplica{font-size:.76rem;color:var(--muted);text-align:center;padding:12px;margin-top:4px}
 
-  /* ---- pantalla de login ---- */
-  /* ── Pantalla de entrada: dos paneles ──────────────────────────────────
-     En escritorio, identidad a la izquierda y formulario a la derecha; en
-     celular la identidad se vuelve una cabecera compacta encima. Sin nombre
-     de empresa: el producto se llama por lo que hace. */
-  #authScreen{max-width:400px;margin:7vh auto 0;padding:0 6px}
-  .authcard{background:var(--surface);border:1px solid var(--border);border-radius:18px;
-    overflow:hidden;display:grid}
-  .authpane{padding:22px 22px 20px;border-bottom:1px solid var(--border);
-    background:radial-gradient(120% 90% at 0% 0%, rgba(232,184,75,.10), transparent 60%)}
-  .authkicker{font-size:.62rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
-    color:var(--gold);margin-bottom:9px}
-  .authpane h1{font-family:'Archivo';font-size:1.4rem;font-weight:800;letter-spacing:-.025em;
-    line-height:1.1;text-wrap:balance}
-  .authpitch{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.5;max-width:34ch}
-  /* embudo FTD → venta: tres barras decrecientes */
-  .authfunnel{display:flex;flex-direction:column;gap:6px;margin-top:16px;max-width:230px}
-  .authfunnel .fb{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden}
-  .authfunnel .fb i{display:block;height:100%;border-radius:999px;
-    background:linear-gradient(90deg,var(--gold),var(--gold-dim))}
-  .authfunnel .fb:nth-child(2) i{opacity:.75}
-  .authfunnel .fb:nth-child(3) i{opacity:.5}
-  .authform{padding:22px}
-  .authsub{color:var(--muted);font-size:.82rem;margin-bottom:18px}
+  /* ---- pantalla de login (rediseño 16/12/2026) ---- */
+  /* Cubre la ventana (como el cierre): en escritorio el body reserva margen
+     para la barra lateral y la tarjeta quedaba corrida. En celular la
+     identidad va encima y compacta; en escritorio, al lado del formulario. */
+  #authScreen{position:fixed;inset:0;z-index:40;overflow-y:auto;display:flex;flex-direction:column;
+    padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));background:var(--bg)}
+  #authScreen.hidden{display:none!important}
+  /* fondo: dos resplandores que derivan despacio + rejilla tenue */
+  .authfondo{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .authfondo i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;
+    background:radial-gradient(closest-side,var(--auth-glow),transparent)}
+  .authfondo i:nth-child(1){left:-20vmax;top:-25vmax;animation:authderiva1 16s var(--sine) infinite alternate}
+  .authfondo i:nth-child(2){right:-25vmax;bottom:-30vmax;opacity:.7;animation:authderiva2 19s var(--sine) infinite alternate}
+  .authfondo::after{content:"";position:absolute;inset:0;opacity:.25;
+    background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+    background-size:44px 44px;-webkit-mask:radial-gradient(70% 60% at 50% 45%,#000,transparent);mask:radial-gradient(70% 60% at 50% 45%,#000,transparent)}
+  @keyframes authderiva1{to{transform:translate(12vmax,10vmax) scale(1.1)}}
+  @keyframes authderiva2{to{transform:translate(-10vmax,-8vmax) scale(1.15)}}
 
-  @media (min-width:880px){
-    #authScreen{max-width:880px;margin:12vh auto 0}
-    .authcard{grid-template-columns:1.05fr .95fr}
-    .authpane{border-bottom:none;border-right:1px solid var(--border);
-      display:flex;flex-direction:column;justify-content:center;padding:40px 34px}
-    .authpane h1{font-size:1.85rem}
-    .authform{display:flex;flex-direction:column;justify-content:center;padding:40px 34px}
-  }
-  #authScreen .frow{margin-bottom:13px}
-  .authbtn{width:100%;background:var(--gold-fill);color:var(--on-gold);font-family:'Archivo';font-weight:800;border-radius:12px;padding:13px;font-size:.95rem;margin-top:6px}
-  .authswitch{text-align:center;font-size:.82rem;color:var(--muted);margin-top:16px}
+  /* margin:auto y no place-items:center: si la tarjeta es más alta que la
+     pantalla (celular chico, teclado abierto), centrar recortaría el tope. */
+  .authcard{position:relative;margin:auto;flex:0 0 auto;width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);
+    border-radius:22px;overflow:hidden;display:grid;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);
+    animation:authentra .8s var(--expo) both}
+  @keyframes authentra{from{opacity:0;transform:translateY(24px) scale(.98)}}
+  .authpane{position:relative;padding:24px 22px 20px;border-bottom:1px solid var(--border);
+    background:linear-gradient(160deg,var(--gold-soft),transparent 60%)}
+  .authmarca{display:flex;align-items:center;gap:10px;font:700 .78rem 'Archivo',sans-serif;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted)}
+  .authlogo{position:relative;overflow:hidden;width:30px;height:30px;border-radius:9px;background:var(--gold-fill);
+    color:var(--on-gold);display:grid;place-items:center;font:800 1rem 'Archivo',sans-serif;letter-spacing:0}
+  .authlogo::after,.authbtn::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);
+    transform:translateX(-120%);animation:authbrillo 3.8s ease-in-out infinite 1.4s}
+  @keyframes authbrillo{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+  .authpane h1{font:800 1.55rem/1.08 'Archivo',sans-serif;letter-spacing:-.03em;margin-top:16px;text-wrap:balance}
+  .authpane h1 em{font-style:normal;color:var(--gold)}
+  /* titular que sube palabra por palabra */
+  .aw{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}
+  .aw>span{display:inline-block;animation:authsube .8s var(--expo) both;animation-delay:calc(.15s + var(--i)*70ms)}
+  @keyframes authsube{from{transform:translateY(110%)}}
+  .authpitch{font-size:.9rem;color:var(--muted);margin-top:8px;line-height:1.45;max-width:34ch;
+    animation:authaparece .7s var(--expo) both .55s}
+  @keyframes authaparece{from{opacity:0;transform:translateY(10px)}}
+
+  /* conversación de ejemplo en bucle (la escribe auth.js) */
+  .authchat{margin-top:18px;display:flex;flex-direction:column;gap:7px;height:132px;overflow:hidden;
+    -webkit-mask:linear-gradient(transparent,#000 22%);mask:linear-gradient(transparent,#000 22%)}
+  .authburb{max-width:84%;align-self:flex-start;padding:7px 11px 6px;border-radius:13px;font-size:.84rem;line-height:1.3;
+    background:var(--auth-burb);border:1px solid var(--border);opacity:0;transform:translateY(12px) scale(.96);
+    transform-origin:left bottom;transition:opacity .45s var(--expo),transform .45s var(--expo)}
+  .authburb.yo{align-self:flex-end;background:var(--auth-burb-yo);border-color:transparent;transform-origin:right bottom}
+  .authburb.on{opacity:1;transform:none}
+  .authburb small{display:block;font-size:.68rem;color:var(--muted);margin-top:2px;text-align:right}
+  .authburb small b{color:#53BDEB;font-weight:600}
+  .authescribe{align-self:flex-start;display:flex;gap:4px;padding:10px 12px;border-radius:13px;
+    background:var(--auth-burb);border:1px solid var(--border)}
+  .authescribe i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:authpunto 1s infinite}
+  .authescribe i:nth-child(2){animation-delay:.15s}
+  .authescribe i:nth-child(3){animation-delay:.3s}
+  @keyframes authpunto{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+
+  .authform{padding:22px}
+  .authsub{font:700 1.05rem 'Archivo',sans-serif;color:var(--text);margin-bottom:14px}
+  #authScreen .frow{margin-bottom:13px;animation:authaparece .6s var(--expo) both;animation-delay:calc(.35s + var(--i,0)*80ms)}
+  #authScreen .frow label{text-transform:none;letter-spacing:0;font-size:.78rem;font-weight:500;margin-bottom:6px}
+  .authcampo{position:relative}
+  .authcampo>svg{position:absolute;left:12px;top:50%;translate:0 -50%;width:17px;height:17px;z-index:1;pointer-events:none;
+    stroke:var(--dim);fill:none;stroke-width:1.8;transition:stroke .2s}
+  .authcampo input{height:46px;border-radius:12px;padding-left:38px;transition:border-color .2s,box-shadow .2s}
+  .authcampo input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft)}
+  .authcampo:focus-within>svg{stroke:var(--gold)}
+  .authbtn{position:relative;overflow:hidden;width:100%;background:var(--gold-fill);color:var(--on-gold);font-family:'Archivo';font-weight:800;border-radius:12px;padding:13px;font-size:.95rem;margin-top:6px}
+  #authScreen .authbtn{height:48px;padding:0;font-size:.98rem;box-shadow:0 10px 26px -12px var(--gold);
+    transition:transform .25s var(--expo);animation:authaparece .6s var(--expo) both .6s}
+  #authScreen .authbtn:hover{transform:translateY(-2px)}
+  #authScreen .authbtn:active{transform:scale(.98)}
+  /* el brillo solo en el login: .authbtn también es el botón de otras pantallas */
+  .authbtn::after{display:none}
+  #authScreen .authbtn::after{display:block}
+  .authswitch{text-align:center;font-size:.86rem;color:var(--muted);margin-top:16px}
   .authswitch button{color:var(--gold);font-weight:600;text-decoration:underline}
+  #authScreen .authswitch button{text-decoration:none;padding:4px}
+
+  @media (max-height:700px){ .authchat{height:96px} }
+  @media (min-width:860px){
+    .authcard{max-width:940px;grid-template-columns:1.1fr .9fr}
+    .authpane{border-bottom:0;border-right:1px solid var(--border);padding:40px 38px 34px;display:flex;flex-direction:column}
+    .authpane h1{font-size:2.3rem;margin-top:28px}
+    .authpitch{font-size:1rem}
+    .authchat{margin-top:auto;padding-top:26px;height:210px}
+    .authburb{font-size:.9rem}
+    .authform{display:flex;flex-direction:column;justify-content:center;padding:44px 40px}
+    .authsub{font-size:1.3rem;margin-bottom:20px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #authScreen *,#authScreen *::after,#authScreen{animation:none!important;transition:none!important}
+    .authburb{opacity:1;transform:none}
+  }
   .autherr{background:rgba(242,85,90,.12);border:1px solid rgba(242,85,90,.35);color:#ff9ca0;font-size:.8rem;padding:10px 12px;border-radius:10px;margin-bottom:14px;display:none}
   .autherr.show{display:block}
   .setup{background:rgba(232,184,75,.08);border:1px solid var(--gold-dim);color:#e8cf95;font-size:.8rem;padding:14px;border-radius:12px;line-height:1.5}

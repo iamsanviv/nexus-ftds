@@ -11,7 +11,7 @@ import { iniciarNotificaciones, olvidarDispositivo } from "./notificaciones.js";
 import { revisarAvisos } from "./avisos.js";
 import { revisarAporte, cargarPlan } from "./aporte.js";
 import { revisarNovedades } from "./novedades.js";
-import { revisarCierre } from "./cierre.js";
+import { iniciarChatLogin } from "./authchat.js";
 
 /* ---------- ver la contraseña ---------- */
 // Un botón dentro del campo que alterna type=password/text. Se arma desde JS y
@@ -143,7 +143,7 @@ SB.auth.onAuthStateChange((evento) => {
   if (evento === "PASSWORD_RECOVERY") mostrarRecuperacion();
 });
 
-function mostrarLogin() { $("app").classList.add("hidden"); $("authScreen").classList.remove("hidden"); quitarCarga(); }
+function mostrarLogin() { $("app").classList.add("hidden"); $("authScreen").classList.remove("hidden"); quitarCarga(); iniciarChatLogin(); }
 function authError(msg) { const e = $("authErr"); e.textContent = msg; e.classList.add("show"); }
 function clearErr() { $("authErr").classList.remove("show"); }
 
@@ -169,6 +169,12 @@ function traducirError(err) {
 
 async function entrar() {
   const { data: { user } } = await SB.auth.getUser();
+  // Reapertura con acceso restringido (16/12/2026): va antes que todo porque
+  // sin acceso la base no deja leer ni el propio perfil. No se explica el
+  // motivo a propósito (decisión de Sanviv). Lo que de verdad frena es el RLS
+  // (sql 89); esto es para que vea un aviso y no un panel vacío.
+  const { data: acceso, error: errAcceso } = await SB.rpc("tengo_acceso");
+  if (errAcceso || acceso !== true) { mostrarSinAcceso(!!errAcceso); return; }
   let { data: prof } = await SB.from("profiles")
     .select("id,full_name,role,aprobado,director_id,rechazado_en").eq("id", user.id).single();
   if (!prof) { prof = { id: user.id, full_name: "", role: "agente", aprobado: false }; }
@@ -217,9 +223,9 @@ async function entrar() {
     // después de cargar el plan porque de él depende.
     if (tieneMiDia()) state.vista = "midia";
     render();
-    // Aviso de cierre: tarjeta pequeña abajo que no tapa ninguna ventana, por
-    // eso no espera al repaso ni a las demás.
-    revisarCierre().catch(() => {});
+    // El aviso diario de cierre (cierre.js, 02/12) se apagó al reabrir el
+    // 16/12/2026: decía «últimos días del sistema». Para volver a mostrarlo:
+    // revisarCierre().catch(() => {});
     // El aporte va después del repaso y del aviso, y antes que la novedad, con
     // la misma regla: si ya hay una ventana abierta, espera a la próxima entrada.
     Promise.allSettled([repasoDiario(), revisarAvisos()]).then(() => revisarAporte())
@@ -227,6 +233,24 @@ async function entrar() {
   }
   catch (err) { toast("⚠ Error cargando datos: " + err.message); }
   finally { quitarCarga(); }
+}
+
+/* ---------- acceso no permitido ---------- */
+// Usa la misma tarjeta que la espera de aprobación. Si la consulta falló (red,
+// base caída) no se afirma que no tenga acceso: se ofrece reintentar.
+function mostrarSinAcceso(falloConsulta) {
+  $("app").classList.add("hidden");
+  $("authScreen").classList.add("hidden");
+  $("pendScreen").classList.remove("hidden");
+  quitarCarga();
+  $("pendIcono").textContent = falloConsulta ? "⚠️" : "🔒";
+  $("pendTitulo").textContent = falloConsulta ? "No se pudo comprobar tu acceso" : "Acceso no permitido";
+  $("pendTexto").textContent = falloConsulta
+    ? "Revisa tu conexión e inténtalo de nuevo."
+    : "Esta cuenta no tiene acceso al sistema.";
+  $("pendSub").textContent = "";
+  $("pendRefrescar").textContent = "Reintentar";
+  $("pendRefrescar").classList.toggle("hidden", !falloConsulta);
 }
 
 /* ---------- espera de aprobación ---------- */
@@ -288,7 +312,7 @@ function toggleSignup() {
   $("nameRow").style.display = state.signupMode ? "block" : "none";
   $("dirRow").style.display = state.signupMode ? "block" : "none";
   if (state.signupMode) cargarDirectores();
-  $("authSub").textContent = state.signupMode ? "Crea tu cuenta de agente" : "Inicia sesión para continuar";
+  $("authSub").textContent = state.signupMode ? "Crea tu cuenta de agente" : "Inicia sesión";
   $("auBtn").textContent = state.signupMode ? "Crear cuenta" : "Entrar";
   // Al crear cuenta todavía no hay contraseña que recuperar.
   $("auOlvidoRow").classList.toggle("hidden", state.signupMode);
