@@ -1306,11 +1306,29 @@ body.segwide .tabinner{max-width:1180px}
 /* pantalla de espera de aprobación */
 #pendScreen{max-width:420px;margin:8vh auto 0;padding:0 6px}
 /* Cierre: cubre toda la ventana y se centra solo, porque en escritorio el body
-   reserva un margen para la barra lateral y la tarjeta quedaba corrida. */
-#cerradoScreen{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;
-  display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 24px}
+   reserva un margen para la barra lateral y una tarjeta quedaba corrida.
+   Sin tarjeta a propósito: es el único mensaje de la app y debe pesar. */
+#cerradoScreen{position:fixed;inset:0;z-index:50;overflow-y:auto;display:flex;
+  align-items:center;justify-content:center;padding:32px 22px;
+  background:radial-gradient(70% 55% at 50% 38%, rgba(232,184,75,.16), transparent 70%),var(--bg)}
 #cerradoScreen.hidden{display:none}
-#cerradoScreen .authcard{width:100%;max-width:420px}
+.cerrado{max-width:640px;width:100%;text-align:center;margin:auto 0}
+.cerradomarca{font-family:'Archivo';font-size:.8rem;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:26px}
+.cerradomarca span{color:var(--gold)}
+.cerradotit{font-family:'Archivo';font-weight:800;letter-spacing:-.035em;line-height:1.02;
+  /* El tamaño sale del ancho: «Lamentablemente» mide ~8,7 em y no debe
+     partirse ni salirse en un celular de 320 px. */
+  font-size:clamp(1.7rem,calc((100vw - 48px) / 9),4.2rem);text-wrap:balance;color:var(--text)}
+.cerradoraya{width:64px;height:4px;border-radius:999px;margin:26px auto;
+  background:linear-gradient(90deg,var(--gold),var(--gold-dim))}
+.cerradotxt{font-size:clamp(1.05rem,2.6vw,1.3rem);line-height:1.5;color:var(--text);
+  max-width:34ch;margin:0 auto;text-wrap:balance}
+.cerradocontacto{margin:30px auto 0;max-width:460px;padding:18px 20px;border-radius:16px;
+  background:var(--surface);border:1px solid var(--border);font-size:.95rem;line-height:1.55;color:var(--text)}
+.cerradocontacto p+p{margin-top:8px}
+.cerradocontacto b{color:var(--gold)}
+.cerradogracias{margin-top:26px;font-size:.9rem;color:var(--muted);font-style:italic}
 /* .authcard es una rejilla de dos paneles en el login; aquí se usa como
    tarjeta simple, así que se anula la rejilla. */
 .authcard.solo{display:block;padding:24px 22px}
