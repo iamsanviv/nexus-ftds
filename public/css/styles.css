@@ -296,9 +296,9 @@
     background:linear-gradient(160deg,var(--gold-soft),transparent 60%)}
   .authmarca{display:flex;align-items:center;gap:10px;font:700 .78rem 'Archivo',sans-serif;letter-spacing:.08em;
     text-transform:uppercase;color:var(--muted)}
-  .authlogo{position:relative;overflow:hidden;width:30px;height:30px;border-radius:9px;background:var(--gold-fill);
-    color:var(--on-gold);display:grid;place-items:center;font:800 1rem 'Archivo',sans-serif;letter-spacing:0}
-  .authlogo::after,.authbtn::after{content:"";position:absolute;inset:0;pointer-events:none;
+  /* Isotipo de Nexus FTDs (el mismo favicon.svg de la app), pedido de Sanviv. */
+  .authlogo{display:block;width:34px;height:34px;flex:0 0 auto}
+  .authbtn::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);
     transform:translateX(-120%);animation:authbrillo 3.8s ease-in-out infinite 1.4s}
   @keyframes authbrillo{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
