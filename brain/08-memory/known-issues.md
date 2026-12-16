@@ -2,6 +2,12 @@
 
 Este archivo separa defectos abiertos o históricamente abiertos de invariantes ya resueltas. **Verificar estado real antes de afirmar que siguen abiertos.**
 
+## Sistema cerrado · ABIERTO desde 16/12/2026
+
+Supabase quedó pausado por falta de pago (estado INACTIVE). El panel (`public/index.html`) ya no muestra el login: `public/js/cerrado.js` (script clásico, corre antes de `main.js`) muestra `#cerradoScreen` y `main.js` no llama `boot()` mientras `window.NEXUS_CERRADO` sea true. No se borró código. **Para reactivar:** restaurar Supabase (exige pagar lo pendiente) y poner `CERRADO = false` en `cerrado.js`. Respaldo completo del 11/12/2026 en la carpeta de proyecto `respaldo-supabase/`.
+
+---
+
 ## KI-001 — Tope diario del worker y zona horaria · CERRADO 06/10/2026
 
 El worker contaba el día en UTC. En Colombia eso cambia de fecha a las 19:00, así que lo enviado de 7pm a medianoche se cobraba al día siguiente y bloqueaba a quien trabaja de noche (fue justo lo que cortó un seguimiento de leads: 232 mensajes de la noche anterior «contaban» contra el día).

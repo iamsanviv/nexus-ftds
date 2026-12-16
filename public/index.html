@@ -52,6 +52,25 @@ if (/^\/i\/?$/.test(location.pathname)) location.replace("/i.html" + location.se
 setTimeout(function () { var c = document.getElementById("carga"); if (c) c.classList.add("lenta"); }, 12000);
 </script>
 
+<!-- ================= SISTEMA CERRADO (16/12/2026) ================= -->
+<!-- Supabase quedó pausado por falta de pago: el login ya no puede funcionar.
+     Esta pantalla lo reemplaza sin borrar nada. La enciende js/cerrado.js;
+     para reactivar el sistema basta con poner CERRADO = false allí. -->
+<div id="cerradoScreen" class="hidden">
+  <div class="authcard solo">
+    <div class="pendmarca">Seguimiento <span>FTDs y Ventas</span></div>
+    <div class="pendbox">
+      <div class="pendicon">🔒</div>
+      <div class="pendtit">El sistema se cerró</div>
+      <p>Al fin llegó el día. Sostener este proyecto solo fue imposible, así que el sistema quedó cerrado.</p>
+      <p>Si quieres comunicarte con el administrador, puedes hacerlo directamente. También puedes pedirle la
+         base de datos de tus clientes, con su proceso.</p>
+      <p class="pendsub">Gracias por ser parte de este proyecto.</p>
+    </div>
+  </div>
+</div>
+<script src="./js/cerrado.js"></script>
+
 <!-- ================= PANTALLA DE LOGIN ================= -->
 <div id="authScreen" class="hidden">
   <div class="authcard">

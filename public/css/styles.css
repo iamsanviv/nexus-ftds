@@ -1305,6 +1305,12 @@ body.segwide .tabinner{max-width:1180px}
 
 /* pantalla de espera de aprobación */
 #pendScreen{max-width:420px;margin:8vh auto 0;padding:0 6px}
+/* Cierre: cubre toda la ventana y se centra solo, porque en escritorio el body
+   reserva un margen para la barra lateral y la tarjeta quedaba corrida. */
+#cerradoScreen{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;
+  display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 24px}
+#cerradoScreen.hidden{display:none}
+#cerradoScreen .authcard{width:100%;max-width:420px}
 /* .authcard es una rejilla de dos paneles en el login; aquí se usa como
    tarjeta simple, así que se anula la rejilla. */
 .authcard.solo{display:block;padding:24px 22px}
