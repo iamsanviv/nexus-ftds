@@ -72,6 +72,8 @@ const AYUDA_DEF = `Etiquetas: <code>{nombre}</code> <code>{actividad}</code> <co
 //   privada              → SOLO en el formulario de la actividad: quién puede
 //     enviar cada nota de voz. { mostrar() → ¿se ofrece? (actividad Global o
 //     de equipo), es(url) → ¿solo el dueño?, poner(url, bool) }.
+//   conNombre            → SOLO en el Masivo: la nota de voz que sale con el
+//     nombre de cada persona al inicio. { mostrar(), es(url), poner(url, bool) }.
 //   bloqueado(url)       → SOLO al programar una ajena: esa nota de voz es
 //     «solo» de quien creó la actividad. Se ve y se escucha, pero no sale.
 //   alGrabar(url, vieja) → tras guardar una nota de voz nueva (`vieja` = la
@@ -135,6 +137,8 @@ export function crearBurbujas(contId, cfg) {
   const chipPrivada = it => !esAudioUrl(it.mediaEf) || !cfg.privada?.mostrar() ? ""
     : cfg.privada.es(it.mediaEf) ? `<span class="cpriv solo" title="Solo tú la envías">🔒 Solo yo</span>`
     : `<span class="cpriv" title="La envía todo el que programe esta actividad">👥 Todos</span>`;
+  const chipNombre = it => esAudioUrl(it.mediaEf) && cfg.conNombre?.mostrar() && cfg.conNombre.es(it.mediaEf)
+    ? `<span class="cpriv solo" title="Cada persona la recibe con su nombre al inicio">🔤 Con nombre</span>` : "";
 
   function burbujaBloqueada(it, i, quieta) {
     return `<div class="cbub bloq" data-i="${i}">
@@ -158,7 +162,7 @@ export function crearBurbujas(contId, cfg) {
         ${mediaHTML(it.mediaEf, "cmedia")}
         ${txt ? `<div class="ctxt">${formatoWa(cfg.previa(it.textoEf))}</div>` : ""}
         ${vacio(it) ? `<div class="ctxt vacio">Mensaje vacío</div>` : ""}
-        <div class="cmeta"><span><b>${num}</b> · ${tipoDe(it)}${origen ? " · " + esc(origen) : ""}${chipPrivada(it)}</span>
+        <div class="cmeta"><span><b>${num}</b> · ${tipoDe(it)}${origen ? " · " + esc(origen) : ""}${chipPrivada(it)}${chipNombre(it)}</span>
           ${quieta ? "" : `<button type="button" class="ced" data-ed="${i}">✎ Editar</button>`}</div>
       </div>
     </div>`;
@@ -199,6 +203,13 @@ export function crearBurbujas(contId, cfg) {
         <div class="tipoact" role="group" aria-label="Quién puede enviar esta nota de voz">
           <button type="button" data-priv="0" class="${cfg.privada.es(it.mediaEf) ? "" : "on"}">👥 Todos</button>
           <button type="button" data-priv="1" class="${cfg.privada.es(it.mediaEf) ? "on" : ""}">🔒 Solo yo</button>
+        </div>
+      </div>` : ""}
+      ${cfg.conNombre?.mostrar() ? `<div class="cquien">
+        <span class="serielbl">¿Con el nombre de cada persona al inicio?</span>
+        <div class="tipoact" role="group" aria-label="Nota de voz con nombre">
+          <button type="button" data-connom="0" class="${cfg.conNombre.es(it.mediaEf) ? "" : "on"}">Igual para todos</button>
+          <button type="button" data-connom="1" class="${cfg.conNombre.es(it.mediaEf) ? "on" : ""}">🔤 Con nombre</button>
         </div>
       </div>` : ""}
       <div class="msgshelp">Una nota de voz no lleva texto. Si quieres escribir algo antes o después, agrégalo como otro mensaje y arrástralo.</div>
@@ -418,6 +429,10 @@ export function crearBurbujas(contId, cfg) {
     });
     ed.querySelector("[data-quitar]")?.addEventListener("click", () => quitar(i));
     ed.querySelector("[data-regrabar]")?.addEventListener("click", () => grabar(i));
+    ed.querySelectorAll("[data-connom]").forEach(x => x.onclick = () => {
+      cfg.conNombre.poner(it.mediaEf, x.dataset.connom === "1");
+      pintar(); cfg.cambio?.();
+    });
     ed.querySelectorAll("[data-priv]").forEach(x => x.onclick = () => {
       cfg.privada.poner(it.mediaEf, x.dataset.priv === "1");
       pintar(); cfg.cambio?.();

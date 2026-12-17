@@ -17,6 +17,8 @@ import { porBajar } from "./crm.js";
 import { fechaFila, fechaFilaHTML, filtroLlegada, enRangoLleg } from "./leads.js";
 import { temperaturaInvitado, TEMP_NOM } from "./temperatura.js";
 import { asegurarEntrantes } from "./entrantes.js";
+import { CLAVE_SALUDO, PAUSA_SEG, claveDe, saludoDe, cargarBiblioteca, deBiblioteca, trozoPara,
+  medirUrl, datosUnion, guardarNombre, reproducir, detenerPrevia } from "./audionombre.js";
 
 const MEMS = ["Beca", "VIP", "Platino", "Oro", "Lead"];
 let masSel = new Set();     // ids seleccionados
@@ -39,6 +41,13 @@ let segmentos = [];         // segmentos guardados
 let asistidas = [];         // [{ nombre, ids }] asistentes de mis actividades recientes (ver cargarAsistidas)
 let masCola = null;         // cola del agente para prever el cupo; null mientras carga
 let enviando = false;       // un envío en curso: ver enviar()
+// Nota de voz que sale con el nombre de cada persona al inicio (una sola por
+// envío). Por URL, como «Solo yo»: viaja con la burbuja al reordenar.
+let masNombreUrl = null;
+let grabNom = null;         // { clave, etiqueta, g, seg } mientras se graba un nombre
+let previaNom = "";         // id del cliente elegido en «Escuchar cómo le llega a»
+// Primera etapa (decisión de Sanviv, 17/12/2026): solo el administrador.
+const puedeNombre = () => state.me?.role === "admin";
 
 // Mensajes 2..4. Mismo contrato de serie que el seguimiento a leads
 // (envioleads.js) y la invitación en serie: `cuandoParte()` decide el orden y
@@ -335,14 +344,22 @@ function renderLista() {
           <span class="badge b-${c.mem}">${c.mem}</span>${insigniasBroker(c)}
           <span class="nmtemp"><span class="nm">${esc(c.nombre)}</span><span class="segtemp ${tp.t}" title="${tp.motivo}"><b>${TEMP_NOM[tp.t]}</b> · ${tp.motivo}</span></span>
           ${fechaFilaHTML(c)}
+          ${audioConNombre() ? saludoFila(c) : ""}
           ${esInactivo(c) ? `<span class="badge b-inact" title="${esc(nombreMotivo(c.inactivoMotivo))}">😴 ${esc(motivoCorto(c.inactivoMotivo))}</span>` : ""}
         </label>`; }).join("")
     : `<div class="naplica">Nadie en este filtro.</div>`;
   $("masLista").querySelectorAll("input[data-cid]").forEach(inp => inp.onchange = () => {
     inp.checked ? masSel.add(inp.dataset.cid) : masSel.delete(inp.dataset.cid);
-    renderCount();
+    renderCount(); renderNombres();
+  });
+  // El lápiz vive dentro del <label>: sin preventDefault, tocarlo también
+  // marcaría o desmarcaría a la persona.
+  $("masLista").querySelectorAll("[data-saludo]").forEach(b => b.onclick = e => {
+    e.preventDefault(); e.stopPropagation(); editarSaludo(b.dataset.saludo);
   });
   renderCount();
+  // Marcar/desmarcar visibles también cambia qué nombres hacen falta.
+  renderNombres();
 }
 
 // El interruptor de inactivas. Al APAGARLO hay que sacar de la selección a las
@@ -382,6 +399,12 @@ function renderCount() {
   const P = 1 + partesUtiles().length, fs = $("masFootSerie");
   fs.textContent = P > 1 ? `${P} mensajes a cada una` : "";
   fs.classList.toggle("hidden", P === 1);
+  const fn = $("masFootNombre");
+  if (fn) {
+    const r = audioConNombre() ? resumenNombres() : null;
+    fn.textContent = r ? `${r.con} con su nombre · ${r.sin} con el saludo sin nombre` : "";
+    fn.classList.toggle("hidden", !r);
+  }
   const av = $("masFootInact");
   if (av) {
     av.textContent = inact ? `incluye ${inact} inactiva${inact === 1 ? "" : "s"}` : "";
@@ -579,10 +602,168 @@ const burbujasMas = crearBurbujas("masChat", {
   setTexto: v => { $("masTexto").value = v || ""; },
   setMedia: url => setImg(url, esVideo(url) ? "video" : "imagen"),
   setPartes: arr => { masSerie.partes = arr; renderPartes(); },
-  cambio: () => { renderPrev(); renderCount(); },
+  cambio: () => { renderPrev(); renderCount(); renderLista(); },
+  conNombre: {
+    mostrar: puedeNombre,
+    es: url => url === masNombreUrl,
+    poner: (url, si) => { masNombreUrl = si ? url : (masNombreUrl === url ? null : masNombreUrl); },
+  },
+  // Regrabar la nota conserva «Con nombre».
+  alGrabar: (url, vieja) => { if (vieja && vieja === masNombreUrl) masNombreUrl = url; },
   ayuda: `Etiquetas: <code>{nombre}</code> <code>{hora}</code> <code>{zona}</code>. Variantes al azar con <code>{Hola|Buenas|Qué tal}</code>.`,
 });
-const cerrarMasivo = () => { burbujasMas.reset(); $("masOverlay").classList.remove("open"); };
+const cerrarMasivo = () => {
+  burbujasMas.reset(); cortarGrabNom(); detenerPrevia();
+  $("masOverlay").classList.remove("open");
+};
+
+/* ---------- nota de voz con nombre ---------- */
+// La nota marcada, solo si sigue en el envío (pudo quitarse o regrabarse).
+function audioConNombre() {
+  if (!puedeNombre() || !masNombreUrl) return null;
+  return [masImg, ...masSerie.partes.map(p => p.media)].includes(masNombreUrl) ? masNombreUrl : null;
+}
+
+const seleccion = () => pool().filter(c => masSel.has(c.id));
+
+function resumenNombres() {
+  let con = 0, sin = 0;
+  seleccion().forEach(c => { const k = claveDe(saludoDe(c)); (k && deBiblioteca(k)) ? con++ : sin++; });
+  return { con, sin };
+}
+
+function saludoFila(c) {
+  const s = saludoDe(c), k = claveDe(s), hay = k && deBiblioteca(k);
+  return `<span class="salnom${hay ? "" : " f"}">${hay ? "Hola " + esc(s) + " ✓" : "saludo sin nombre"}
+    <button type="button" class="salnomed" data-saludo="${c.id}" title="¿Cómo lo saludas?" aria-label="Cambiar cómo saludas a ${esc(c.nombre)}">✎</button></span>`;
+}
+
+async function editarSaludo(id) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c) return;
+  const v = prompt(`¿Cómo saludas a ${c.nombre}?\n(el nombre que dirás en el audio; vacío = su primer nombre)`, saludoDe(c));
+  if (v === null) return;
+  const nuevo = v.trim() || null;
+  const { error } = await SB.from("clientes").update({ saludo: nuevo }).eq("id", c.id);
+  if (error) { toast("⚠ " + error.message); return; }
+  c.saludo = nuevo;
+  renderLista(); renderNombres();
+}
+
+function cortarGrabNom() {
+  if (grabNom) { const g = grabNom.g; grabNom = null; g?.descartar(); }
+}
+
+async function grabarNom(clave, etiqueta) {
+  if (grabNom) return;
+  detenerPrevia();
+  grabNom = { clave, etiqueta, g: null, seg: 0 };
+  renderNombres();
+  try {
+    const yo = grabNom;
+    yo.g = await iniciarGrabacion(seg => {
+      if (grabNom !== yo) return;
+      yo.seg = seg;
+      const t = $("masNombres").querySelector("[data-nomtimer]");
+      if (t) t.textContent = fmtSeg(seg);
+    }, motivo => { if (grabNom === yo) { grabNom = null; renderNombres(); toast("⚠ " + motivo); } });
+  } catch (err) { grabNom = null; renderNombres(); toast("⚠ " + err.message); }
+}
+
+async function terminarNom(guardar) {
+  const yo = grabNom;
+  if (!yo?.g) return;
+  grabNom = null;
+  if (!guardar) { yo.g.descartar(); renderNombres(); return; }
+  let r = null;
+  try { r = await yo.g.terminar(); } catch (err) { toast("⚠ " + err.message); }
+  if (!r) { renderNombres(); return; }
+  const est = $("masNombres").querySelector("[data-nomest]");
+  if (est) est.textContent = "Guardando…";
+  try {
+    await guardarNombre(yo.clave, yo.etiqueta, r.blob, r.ext, subirAudioMensaje);
+    toast(yo.clave === CLAVE_SALUDO ? "✓ Saludo guardado" : `✓ «${yo.etiqueta}» guardado`);
+  } catch (err) { toast("⚠ " + err.message); }
+  renderNombres(); renderLista();
+}
+
+async function escucharTrozo(clave, btn) {
+  const t = deBiblioteca(clave);
+  if (!t) return;
+  btn.disabled = true;
+  try { await reproducir([t], () => { btn.disabled = false; }); }
+  catch (err) { btn.disabled = false; toast("⚠ No se pudo reproducir: " + err.message); }
+}
+
+async function escucharComoLlega(btn) {
+  const url = audioConNombre();
+  const c = seleccion().find(x => x.id === previaNom) || seleccion()[0];
+  if (!url || !c) return;
+  const t = trozoPara(c);
+  if (!t) { toast("Primero graba el saludo sin nombre"); return; }
+  btn.disabled = true;
+  try {
+    const g = await medirUrl(url);
+    if (!g) throw new Error("la nota de voz no tiene voz suficiente");
+    await reproducir([{ ...t, pausa: PAUSA_SEG }, { url, ini: g.ini, fin: g.fin, gan: g.gan }],
+      () => { btn.disabled = false; });
+  } catch (err) { btn.disabled = false; toast("⚠ No se pudo reproducir: " + err.message); }
+}
+
+function filaNom(clave, etiqueta, detalle) {
+  const hay = deBiblioteca(clave), aqui = grabNom && grabNom.clave === clave;
+  const acciones = aqui
+    ? `<span class="recdot"></span><span class="audtimer" data-nomtimer>${fmtSeg(grabNom.seg)}</span>
+       <button type="button" class="tbtn" data-nomno style="color:var(--bad)">✕</button>
+       <button type="button" class="tbtn" data-nomok>✔ Listo</button>`
+    : hay
+      ? `<span class="nomok">✓</span><button type="button" class="tbtn" data-nomplay="${esc(clave)}" aria-label="Escuchar">▶</button>
+         <button type="button" class="tbtn" data-nomrec="${esc(clave)}" data-et="${esc(etiqueta)}" ${grabNom ? "disabled" : ""}>Regrabar</button>`
+      : `<button type="button" class="tbtn nomrec" data-nomrec="${esc(clave)}" data-et="${esc(etiqueta)}" ${grabNom ? "disabled" : ""}>● Grabar</button>`;
+  return `<div class="nomfila"><span class="nomn">${esc(etiqueta)}</span>${detalle ? `<span class="nomc">${detalle}</span>` : ""}<span class="nomsp"></span>${acciones}</div>`;
+}
+
+function renderNombres() {
+  const el = $("masNombres");
+  if (!el) return;
+  const url = audioConNombre();
+  el.classList.toggle("hidden", !url);
+  if (!url) { el.innerHTML = ""; cortarGrabNom(); return; }
+  const sel = seleccion();
+  const grupos = new Map();   // clave → { etiqueta, n }
+  sel.forEach(c => {
+    const s = saludoDe(c), k = claveDe(s);
+    if (!k) return;
+    const g = grupos.get(k) || { etiqueta: s, n: 0 };
+    g.n++; grupos.set(k, g);
+  });
+  const lista = [...grupos.entries()]
+    .sort((a, b) => (!!deBiblioteca(a[0]) - !!deBiblioteca(b[0])) || a[1].etiqueta.localeCompare(b[1].etiqueta, "es"));
+  const faltan = lista.filter(([k]) => !deBiblioteca(k)).length;
+  if (!sel.some(c => c.id === previaNom)) previaNom = sel[0]?.id || "";
+  el.innerHTML = `
+    <h4>🎙 El nombre va al inicio del audio</h4>
+    <div class="nomtip">Graba solo el saludo, por ejemplo «Hola Jorge». Tu nota de voz debe empezar justo después del saludo. Cada nombre se graba una vez y queda guardado; el sistema le corta el silencio del inicio y del final.</div>
+    <div class="nomsub">Saludo para quien no tiene nombre grabado</div>
+    ${filaNom(CLAVE_SALUDO, deBiblioteca(CLAVE_SALUDO)?.etiqueta || "«Hola, ¿cómo estás?»", "")}
+    <div class="nomsub">${!sel.length ? "Selecciona destinatarios para ver sus nombres"
+      : faltan ? `Faltan ${faltan} de ${lista.length} nombre${lista.length === 1 ? "" : "s"} de este envío`
+      : `Los ${lista.length} nombre${lista.length === 1 ? "" : "s"} de este envío están grabados`}</div>
+    <div class="nomlista">${lista.map(([k, g]) => filaNom(k, g.etiqueta, `${g.n} persona${g.n === 1 ? "" : "s"}`)).join("")}</div>
+    <span class="imgestado" data-nomest></span>
+    ${sel.length ? `<div class="nomprev">🎧 Escuchar cómo le llega a
+      <select data-nomsel>${sel.map(c => `<option value="${c.id}"${c.id === previaNom ? " selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select>
+      <button type="button" class="nomplay" data-nomprev aria-label="Escuchar">▶</button></div>` : ""}`;
+  el.querySelectorAll("[data-nomrec]").forEach(b => b.onclick = () => grabarNom(b.dataset.nomrec,
+    b.dataset.nomrec === CLAVE_SALUDO ? "«Hola, ¿cómo estás?»" : b.dataset.et));
+  el.querySelectorAll("[data-nomplay]").forEach(b => b.onclick = () => escucharTrozo(b.dataset.nomplay, b));
+  el.querySelector("[data-nomok]")?.addEventListener("click", () => terminarNom(true));
+  el.querySelector("[data-nomno]")?.addEventListener("click", () => terminarNom(false));
+  const s = el.querySelector("[data-nomsel]");
+  if (s) s.onchange = () => { previaNom = s.value; };
+  el.querySelector("[data-nomprev]")?.addEventListener("click", e => escucharComoLlega(e.currentTarget));
+  renderCount();
+}
 
 /* ---------- abrir / enviar ---------- */
 async function abrir() {
@@ -593,6 +774,9 @@ async function abrir() {
   $("masHoraRef").value = ""; $("masHoraRow").classList.add("hidden");
   setImg(null, null); $("masImgEstado").textContent = ""; renderPrev();
   if (grab) { const g = grab; grab = null; g.descartar(); }
+  masNombreUrl = null; previaNom = ""; cortarGrabNom(); detenerPrevia();
+  if (puedeNombre()) cargarBiblioteca().then(() => { renderNombres(); renderLista(); })
+    .catch(err => console.warn("audios_nombre:", err.message));
   limpiarAudio(); $("masAudEstado").textContent = "";
   renderPartes();
   burbujasMas.reset();
@@ -665,6 +849,18 @@ async function enviarSinCandado(btn) {
   const sel = pool().filter(c => masSel.has(c.id));
   if (!sel.length) { toast("No hay destinatarios seleccionados"); return; }
 
+  // Nota con nombre: todo se resuelve ANTES de encolar. Nadie sale sin su
+  // trozo (nombre o saludo genérico) ni con el de otra persona.
+  const urlNombre = audioConNombre();
+  let generalNom = null;
+  if (urlNombre) {
+    if (grabNom) { toast("Termina de grabar el nombre primero (✔ Listo)"); return; }
+    try { await cargarBiblioteca(true); } catch (err) { toast("⚠ " + err.message); return; }
+    if (sel.some(c => !trozoPara(c))) { toast("Graba el saludo sin nombre: hay personas sin nombre grabado"); return; }
+    try { generalNom = await medirUrl(urlNombre); } catch { generalNom = null; }
+    if (!generalNom) { toast("No se pudo medir la nota de voz con nombre. Vuelve a grabarla."); return; }
+  }
+
   // Si el texto menciona la hora, tiene que haber una hora. Sin esto el mensaje
   // saldría con un hueco donde debía ir, y a nadie se le ocurriría revisarlo.
   if (serieUsaHora() && !$("masHoraRef").value) {
@@ -727,6 +923,7 @@ async function enviarSinCandado(btn) {
     telefono: c.tel,
     texto: m.texto ? resolverMensaje(m.texto, c.nombre, isoRef, c.tzOff) : null,
     media_url: m.media,
+    ...(urlNombre && m.media === urlNombre ? { audio_nombre: datosUnion(trozoPara(c), generalNom) } : {}),
   })));
   // Las filas de una campaña se insertan juntas: si falla, no queda nadie
   // con la serie a medias.

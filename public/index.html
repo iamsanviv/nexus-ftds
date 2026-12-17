@@ -1271,6 +1271,7 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
          no se ven: por eso están dentro de un `hidden`. -->
     <div class="frow">
       <div id="masChat" class="chatinv"></div>
+      <div id="masNombres" class="nomcard hidden"></div>
       <div class="hidden"><label for="masTexto" id="masM1Lbl" class="hidden">Mensaje 1</label><textarea id="masTexto" rows="4" placeholder="¡Hola {nombre}! Te comparto algo importante…"></textarea></div>
       <div class="msgshelp">Etiquetas: <code>{nombre}</code> <code>{hora}</code> <code>{zona}</code>. Para variar el texto entre personas (más seguro): <code>{Hola|Buenas|Qué tal}</code>. Video en MP4, hasta 16 MB.</div>
       <!-- La hora de referencia solo aparece si el texto la menciona: un campo
@@ -1423,7 +1424,7 @@ setTimeout(function () { var c = document.getElementById("carga"); if (c) c.clas
         <div class="pf"><label for="masHora">Hora (Colombia)</label><input type="time" id="masHora"></div>
       </div>
       <div class="mfootmain">
-        <div class="fsum"><b id="masFootN">0</b> destinatarios<span class="fs2 hidden" id="masFootSerie"></span><span class="fs2" id="masFootCuando">Se envía ahora mismo</span><span class="fs2 avisoinact hidden" id="masFootInact"></span><span class="fs2 avisoinact hidden" id="masFootCuota"></span></div>
+        <div class="fsum"><b id="masFootN">0</b> destinatarios<span class="fs2 hidden" id="masFootSerie"></span><span class="fs2 hidden" id="masFootNombre"></span><span class="fs2" id="masFootCuando">Se envía ahora mismo</span><span class="fs2 avisoinact hidden" id="masFootInact"></span><span class="fs2 avisoinact hidden" id="masFootCuota"></span></div>
         <div class="cuando" id="masCuandoSeg" role="group" aria-label="Cuándo enviar">
           <button class="on" data-cuando="ahora">Ahora</button>
           <button data-cuando="prog">Programar</button>
