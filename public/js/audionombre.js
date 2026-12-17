@@ -60,9 +60,18 @@ async function decodificar(blob) {
 }
 
 // Dónde empieza y termina la voz, y cuánto subir/bajar para que el nombre y la
-// nota suenen al mismo volumen. Ventanas de 10 ms; umbral relativo al pico
-// (30 dB por debajo) con piso de -50 dBFS para no tomar el ruido de fondo como
-// voz. null si no hay voz suficiente (micrófono mudo o nada dicho).
+// nota suenen al mismo volumen. Ventanas de 10 ms.
+//
+// Primera versión: umbral = pico − 30 dB. En la prueba real de Sanviv
+// (17/12/2026) el celular grabó 0,4–1 s de soplido a −31 dB ANTES de hablar
+// (la voz anda entre −13 y −25 y el silencio final en −58), y ese soplido
+// pasaba por voz: el saludo y la nota quedaban con el hueco al inicio.
+// Ahora la voz es lo que supera pico − 15 dB durante al menos 100 ms seguidos
+// (un golpe o un roce aislado no cuenta) y desde ahí se extiende un poco hacia
+// afuera mientras siga sonando algo (pico − 30 dB): hasta 50 ms antes, para no
+// comerse la primera consonante, y hasta 250 ms después, para la cola de la
+// última sílaba. El pico es el percentil 98, no el máximo: un chasquido no
+// debe subir el umbral. null si no hay voz suficiente.
 export async function medir(blob, { minVoz = 0.25 } = {}) {
   const buf = await decodificar(blob);
   const sr = buf.sampleRate, n = buf.length, paso = Math.max(1, Math.round(sr * 0.01));
@@ -76,17 +85,24 @@ export async function medir(blob, { minVoz = 0.25 } = {}) {
     }
     db.push(10 * Math.log10(s / k + 1e-12));
   }
-  const pico = Math.max(...db);
-  const umbral = Math.max(-50, pico - 30);
-  const primero = db.findIndex(x => x > umbral);
-  let ultimo = -1; for (let i = db.length - 1; i >= 0; i--) if (db[i] > umbral) { ultimo = i; break; }
-  const voz = db.filter(x => x > umbral);
-  if (primero < 0 || voz.length * 0.01 < minVoz) return null;
-  const dur = n / sr;
-  // Un margen corto evita comerse la primera consonante o el final de la sílaba.
-  const ini = Math.max(0, primero * 0.01 - 0.04);
-  const fin = Math.min(dur, (ultimo + 1) * 0.01 + 0.06);
-  const nivel = 10 * Math.log10(voz.reduce((a, x) => a + 10 ** (x / 10), 0) / voz.length);
+  if (!db.length) return null;
+  const orden = [...db].sort((a, b) => a - b);
+  const pico = orden[Math.min(orden.length - 1, Math.floor(orden.length * 0.98))];
+  const umbral = Math.max(-50, pico - 15), suave = pico - 30;
+  const SOST = 10, ATRAS = 5, ADELANTE = 25;
+  const voz = db.map(x => x > umbral);
+  const tramo = (i, j) => { for (let k = i; k <= j; k++) if (!voz[k]) return false; return true; };
+  let primero = -1, ultimo = -1;
+  for (let i = 0; i + SOST <= db.length; i++) if (tramo(i, i + SOST - 1)) { primero = i; break; }
+  if (primero < 0) return null;
+  for (let i = db.length - 1; i >= SOST - 1; i--) if (tramo(i - SOST + 1, i)) { ultimo = i; break; }
+  for (let k = 0; k < ATRAS && primero > 0 && db[primero - 1] > suave; k++) primero--;
+  for (let k = 0; k < ADELANTE && ultimo < db.length - 1 && db[ultimo + 1] > suave; k++) ultimo++;
+  const ini = primero * 0.01, fin = Math.min(n / sr, (ultimo + 1) * 0.01);
+  if (fin - ini < minVoz) return null;
+  // Nivel de la voz: solo lo que de verdad es voz dentro del recorte.
+  const vozDb = db.slice(primero, ultimo + 1).filter(x => x > umbral);
+  const nivel = 10 * Math.log10(vozDb.reduce((a, x) => a + 10 ** (x / 10), 0) / vozDb.length);
   const gan = Math.max(-12, Math.min(12, -20 - nivel));
   const r = x => Math.round(x * 1000) / 1000;
   return { ini: r(ini), fin: r(fin), gan: r(gan) };
