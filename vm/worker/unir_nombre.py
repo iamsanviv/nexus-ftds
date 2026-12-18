@@ -41,7 +41,7 @@ def filtro(d):
     ini, fin = _num(d, "ini", 0, 600), _num(d, "fin", 0, 600)
     g_ini, g_fin = _num(d, "g_ini", 0, 3600), _num(d, "g_fin", 0, 3600)
     gan, g_gan = _num(d, "gan", -20, 20, 0), _num(d, "g_gan", -20, 20, 0)
-    pausa = _num(d, "pausa", 0, 2, 0.15)
+    pausa = _num(d, "pausa", 0, 2, 0.07)
     if fin <= ini or g_fin <= g_ini:
         raise ErrorUnion("audio_nombre: recorte vacío")
     comun = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=mono"

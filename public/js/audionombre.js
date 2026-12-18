@@ -16,7 +16,9 @@
 import { SB } from "./supabase.js";
 
 export const CLAVE_SALUDO = "*";
-export const PAUSA_SEG = 0.15;   // respiro entre «Hola Jorge» y el resto
+// Respiro entre «Hola Jorge» y el resto. Sanviv comparó 0,15 / 0,07 / 0 con
+// sus propios audios (17/12/2026) y eligió 0,07.
+export const PAUSA_SEG = 0.07;
 
 // «Andrés» y «andres» se pronuncian igual: misma grabación.
 export const claveDe = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
