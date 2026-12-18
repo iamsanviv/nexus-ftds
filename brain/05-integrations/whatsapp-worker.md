@@ -115,6 +115,10 @@ La caché es en disco y no en memoria porque el servicio puede reiniciarse entre
 lotes, justo entre las dos campañas que más se benefician.
 
 
+## `audio_nombre`: nota de voz con nombre (17/12/2026)
+
+Si `mensajes_programados.audio_nombre` no es nulo, el worker baja también el trozo (`audio_nombre.url`) y arma la nota con `unir_nombre.unir()` (`vm/worker/unir_nombre.py`, se copia junto a `worker.py`) en lugar de `convertir_a_ogg`, con salida en un temporal de nombre único (misma razón que el `.ogg` de la caché). Ante `ErrorUnion` el mensaje queda en `error` y **no se envía**. Un worker que no conozca la columna mandaría la nota general sin saludo: actualizarlo antes de abrir la función en la web. Detalle en [[../04-features/media-attachments]].
+
 ## Sondeo adaptativo (12/09/2026)
 
 `main()` sondeaba la cola cada `CICLO_SEG` (20 s) SIEMPRE, 24/7. Como `ciclo()`

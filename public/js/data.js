@@ -48,6 +48,9 @@ export const mapDesdeDB = r => ({
   // Tampoco va en mapAEditar.
   propension: r.propension || null, propensionMotivo: r.propension_motivo || null,
   propensionManualEn: r.propension_manual_en || null,
+  // Cómo lo saluda el agente en notas de voz con nombre (SQL 91). null =
+  // primer nombre. Se guarda solo desde el Masivo; no va en mapAEditar.
+  saludo: r.saludo || null,
 });
 export const mapAEditar = c => ({
   nombre: c.nombre, telefono: c.tel || null, pais: c.pais || null,

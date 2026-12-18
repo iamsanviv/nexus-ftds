@@ -3230,3 +3230,30 @@ html[data-tema="claro"] .bnbur.yo{background:#DCF8C6;color:#1F2C22}
 .vayuda{margin:6px 0 0}
 #segMiInvQuitar.vfuera{display:none!important}
 #segMiVersCuerpo{margin-top:10px}
+
+/* ---------- Masivo: nota de voz con nombre (SQL 91) ---------- */
+.nomcard{border:1.5px solid var(--gold);border-radius:var(--r);padding:14px;margin-top:12px;background:var(--surface)}
+.nomcard h4{font-size:14px;margin:0 0 4px}
+.nomtip{font-size:12px;color:var(--muted);margin-bottom:10px}
+.nomsub{font-size:12px;font-weight:700;color:var(--gold);margin:10px 0 2px}
+.nomlista{max-height:320px;overflow-y:auto}
+.nomfila{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);min-width:0}
+.nomn{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nomc{font-size:12px;color:var(--muted);white-space:nowrap}
+.nomsp{flex:1}
+.nomok{color:var(--ok);font-weight:700;font-size:13px}
+.nomfila .tbtn{flex:none}
+.nomrec{background:var(--bad);color:#fff;border-color:var(--bad)}
+.nomprev{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface2);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px}
+.nomprev select{flex:1;min-width:140px;max-width:100%}
+.nomplay{width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:12px;flex:none}
+.nomplay:disabled{opacity:.5}
+.salnom{font-size:12px;white-space:nowrap;margin-left:auto;display:inline-flex;align-items:center;gap:2px}
+.salnom.f{color:var(--muted)}
+.salnomed{color:var(--gold);padding:2px 6px;font-size:13px}
+/* En el celular el saludo baja a su propia línea: si no, se come el nombre. */
+@media (max-width:600px){
+  .seg-row:has(.salnom){flex-wrap:wrap}
+  .seg-row:has(.salnom) .nmtemp{flex:1 1 0;min-width:0}
+  .salnom{order:9;flex-basis:100%;margin-left:0;padding-left:30px}
+}
