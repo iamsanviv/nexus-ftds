@@ -270,6 +270,7 @@ let logFiltro = "todos";      // filtro del registro de envíos
 
 const MEMS = ["Beca", "VIP", "Platino", "Oro", "Lead"];
 let segFiltroBrk = "todos";   // broker del FTD: eje aparte de la membresía
+let segFiltroTemp = "todos";  // temperatura: todos | caliente | tibio | frio (como en Masivo)
 let segLleg = null;           // rango del filtro «Llegó» (leads.js)
 // Orden de la lista de invitados (pedido de Sanviv, 21/10/2026). Por defecto,
 // los que entraron a la comunidad más recientemente arriba.
@@ -1711,6 +1712,7 @@ async function seleccionarActividad(a) {
   // Igual que los hitos: heredar el filtro de broker de la tanda anterior
   // escondería gente en ESTA sin que nadie lo haya pedido.
   segFiltroBrk = "todos";
+  segFiltroTemp = "todos";
   segLleg = null;
   segOrden = "recientes";
   segOrdenDesc = true;
@@ -1780,6 +1782,7 @@ function ocultarProg() {
   $("segLlegFila").innerHTML = "";
   segLleg = null;
   segFiltroBrk = "todos";
+  segFiltroTemp = "todos";
   const bf = $("segBrkFila"); if (bf) bf.classList.add("hidden");
   $("segSelCount").textContent = "";
   const seg = $("segSegmentos"); if (seg) seg.innerHTML = "";
@@ -1809,6 +1812,20 @@ function pintarBrokersSeg(lista) {
 
 /* ---------- temperatura del invitado ---------- */
 // Regla y cortes en temperatura.js (compartida con Masivo).
+
+// Filtro por temperatura: el mismo desplegable que Masivo (pedido de Sanviv,
+// 17/12/2026). Ordenar por temperatura no basta cuando se quiere invitar SOLO a
+// los calientes: había que marcar a mano hasta donde empezaban los tibios.
+const TEMPS = [["caliente", "Calientes"], ["tibio", "Tibios"], ["frio", "Fríos"]];
+function pintarTempSeg(lista, tpTodos) {
+  const sel = $("segTemp");
+  if (!sel) return;
+  const n = t => lista.filter(c => tpTodos.get(c.id).t === t).length;
+  sel.innerHTML = `<option value="todos">Todas</option>`
+    + TEMPS.map(([v, l]) => `<option value="${v}">${l} (${n(v)})</option>`).join("");
+  sel.value = segFiltroTemp;
+  sel.onchange = () => { segFiltroTemp = sel.value; renderFaltan(); };
+}
 
 // Qué dice cada dirección en cada orden: «ascendente» a secas no le dice al
 // agente si arriba queda el caliente o el frío.
@@ -1873,6 +1890,8 @@ function renderFaltan() {
   $("segFiltros").querySelectorAll("[data-fmem]").forEach(b => b.onclick = () => {
     segFiltroMem = b.dataset.fmem; renderFaltan();
   });
+  const tpTodos = new Map(lista.map(c => [c.id, temperaturaInvitado(c)]));
+  pintarTempSeg(lista, tpTodos);
   pintarBrokersSeg(lista);
   filtroLlegada($("segLlegFila"), segLleg, r => { segLleg = r; renderFaltan(); });
 
@@ -1883,6 +1902,7 @@ function renderFaltan() {
   const { lista: visibles, tp } = ordenarInvitados(lista.filter(c =>
     (segFiltroMem === "todos" || c.mem === segFiltroMem) &&
     (segFiltroBrk === "todos" || !!c.ftds?.[segFiltroBrk]) &&
+    (segFiltroTemp === "todos" || tpTodos.get(c.id).t === segFiltroTemp) &&
     enRangoLleg(fechaFila(c), segLleg) &&
     (!q || normBusqueda(c.nombre).includes(q))));
   pintarOrden();
@@ -1903,7 +1923,7 @@ function renderFaltan() {
     : `<div class="naplica">${q ? "Nadie coincide con la búsqueda." : "Nadie en este filtro."}</div>`;
   // Solo sin filtros: con uno puesto, este número sería del universo entero y no
   // de lo que se está viendo.
-  if (sinTel && segFiltroMem === "todos" && segFiltroBrk === "todos" && !q) $("segFaltan").insertAdjacentHTML("beforeend",
+  if (sinTel && segFiltroMem === "todos" && segFiltroBrk === "todos" && segFiltroTemp === "todos" && !q) $("segFaltan").insertAdjacentHTML("beforeend",
     `<div class="naplica">${sinTel} persona(s) sin teléfono no aparecen aquí.</div>`);
 
   $("segFaltan").querySelectorAll("input[data-cid]").forEach(inp => inp.onchange = () => {
