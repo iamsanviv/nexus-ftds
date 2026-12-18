@@ -405,6 +405,11 @@ elegido por Sanviv; quien no la tiene (leads) va al final en las dos direcciones
 criterio, la dirección vuelve a la natural de ese criterio (A–Z ascendente, el resto descendente).
 Ordenar no toca la selección: solo cambia el orden de lo visible.
 
+Filtro **Temperatura** (17/12/2026, pedido de Sanviv): desplegable «Todas / Calientes (n) /
+Tibios (n) / Fríos (n)», igual al de Masivo, bajo las píldoras de membresía (`segFiltroTemp`).
+Se combina con membresía, broker, «Llegó» y búsqueda; se reinicia al elegir otra actividad. Como
+los demás filtros, no cambia la selección: «Marcar visibles» solo marca lo que deja ver.
+
 Límites conocidos: el mensaje entrante solo cuenta en personas propias (los chats son los de
 TU WhatsApp) y depende de que el worker publique `chats_recientes` (~5 min de demora; un canal
 sin `chats_sync` deja la temperatura solo con asistencia). `acc` guarda una fecha por servicio
