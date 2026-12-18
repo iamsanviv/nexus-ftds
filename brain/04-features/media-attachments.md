@@ -153,3 +153,13 @@ Antes de activar un nuevo tipo de medio:
 - [[mass-messaging]]
 - [[../05-integrations/whatsapp-worker]]
 - [[../08-memory/known-issues]]
+## Plan Free: 1 GB de Storage y limpieza mensual (16/12/2026)
+
+Desde el 16/12/2026 el proyecto está en el plan Free de Supabase (1 GB de Storage, 500 MB de base). Ese día se borraron 164 archivos (315 MB) que ninguna fila referenciaba y Storage quedó en 834 MB; los originales están en el respaldo del 11/12 (`/mnt/project-files/respaldo-supabase/storage-parte*.zip`).
+
+Para que no vuelva a llenarse, el cron `limpiar_multimedia` (día 1 de cada mes, 08:00 UTC; primera corrida 1/1/2027 por decisión de Sanviv) llama a la Edge Function `limpiar-multimedia`, que borra por la Storage API lo que devuelve `multimedia_para_limpiar(30)` (`sql/2026-12-16_90_limpieza_multimedia.sql`). Se conserva todo lo subido hace menos de 30 días y todo lo que aparezca en plantillas de leads o de seguimiento, invitaciones, catálogo (`config`), versiones, segmentos o avisos, sin importar la fecha. Lo de mensajes, campañas y actividades de hace más de 30 días se borra: el historial de esos envíos queda sin su adjunto.
+
+- La URL se busca en la fila completa (`to_jsonb`), no en columnas concretas. **Si una tabla nueva guarda URLs de Storage, hay que agregarla a `multimedia_para_limpiar`**, o sus archivos se borrarán al mes.
+- No se puede borrar con `delete from storage.objects` (trigger `storage.protect_delete`); solo por la Storage API.
+- La función exige `x-clave`, guardada en Vault (`limpieza_multimedia`), porque la clave anon es pública.
+- Ritmo medido con 4 usuarios: ~125 MB/mes de multimedia usada.
